@@ -1,0 +1,47 @@
+{
+  "name": "outreach-iq",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered sales outreach platform",
+  "engines": {
+    "node": ">=22 <25",
+    "npm": ">=10"
+  },
+  "packageManager": "npm@11.12.1",
+  "overrides": {
+    "postcss": "8.5.23",
+    "sharp": "0.35.3"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "audit:production": "npm audit --omit=dev --audit-level=high",
+    "build": "turbo run build",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
+    "dev": "turbo run dev --parallel",
+    "dev:api": "npm run dev --workspace @outreach-iq/api",
+    "dev:web": "npm run dev --workspace @outreach-iq/web",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:down": "docker compose --env-file .env -f infra/docker/compose.yml down",
+    "infra:up": "docker compose --env-file .env -f infra/docker/compose.yml up -d",
+    "lint": "eslint . --max-warnings=0",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@next/eslint-plugin-next": "^16.2.11",
+    "@vitest/coverage-v8": "^4.1.10",
+    "eslint": "^10.8.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^16.4.0",
+    "prettier": "^3.6.2",
+    "prettier-plugin-tailwindcss": "^0.7.1",
+    "turbo": "^2.5.8",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.65.0"
+  }
+}
