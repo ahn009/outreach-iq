@@ -18,7 +18,7 @@ packages/
   config/              Runtime-neutral environment parsing
   shared-types/        Cross-boundary TypeScript contracts
 infra/
-  docker/              Local PostgreSQL and Redis services
+  docker/              Local pgvector/PostgreSQL and Redis services
 storage/               Git-ignored local development storage
 ```
 
@@ -69,8 +69,13 @@ redacts common secret-bearing fields. Future modules inherit this baseline.
 
 ## Deferred decisions
 
-- Prisma schema and PostgreSQL row-level security: Phase 3.
+- Prisma schema, the `vector` extension migration, and PostgreSQL row-level
+  security: Phase 3.
 - Better Auth session and RBAC model: Phase 4.
-- BullMQ connections and workers: campaign/processing phases.
-- OpenAI provider abstraction: AI pipeline phase.
+- BullMQ connections and six workload queues: campaign/processing phases.
+- Specialized AI agents and the OpenAI provider abstraction: AI pipeline
+  phase.
 - Production Terraform and deployment manifests: deployment phase.
+
+The accepted boundaries for these deferred capabilities are defined in
+[Phase 2 readiness decisions](phase-2-readiness.md).

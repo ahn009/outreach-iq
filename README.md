@@ -4,8 +4,9 @@ Production-oriented AI sales outreach platform built from
 `documentation-for-outreach-iq.pdf`.
 
 Phase 1 provides the monorepo, frontend and API runtimes, shared package
-boundaries, local infrastructure, strict quality tooling, and CI. Product
-features are intentionally deferred to their documented implementation phases.
+boundaries, pgvector-ready local infrastructure, strict quality tooling, and
+CI. Product features are intentionally deferred to their documented
+implementation phases.
 The web runtime uses the current stable Next.js 16 because the PDF's Next.js 15
 line currently resolves to dependencies with high-severity security advisories.
 
@@ -53,6 +54,7 @@ The web app runs at `http://localhost:3000`; the API runs at
 | `CORS_ORIGINS`             | Yes            | Comma-separated allowed web origins    |
 | `NEXT_PUBLIC_API_BASE_URL` | Yes            | Browser-visible API base URL           |
 | `POSTGRES_USER`            | Local infra    | Local PostgreSQL user                  |
+| `POSTGRES_IMAGE`           | Local infra    | Pinned PostgreSQL and pgvector image   |
 | `POSTGRES_PASSWORD`        | Local infra    | Local PostgreSQL password              |
 | `POSTGRES_DB`              | Local infra    | Local PostgreSQL database              |
 | `POSTGRES_PORT`            | Local infra    | Local PostgreSQL host port             |
@@ -84,7 +86,9 @@ Unknown routes return:
 
 ## Documentation
 
+- [Architecture index](docs/architecture/README.md)
 - [Phase 1 architecture](docs/architecture/phase-1-foundation.md)
+- [Phase 2 readiness decisions](docs/architecture/phase-2-readiness.md)
 - [Technical specification](documentation-for-outreach-iq.pdf)
 
 ## Phase status
