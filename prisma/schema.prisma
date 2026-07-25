@@ -1,0 +1,203 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../packages/database/src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrganizationPlan {
+  starter
+  professional
+  enterprise
+
+  @@map("organization_plan")
+}
+
+enum MembershipStatus {
+  active
+  suspended
+
+  @@map("membership_status")
+}
+
+enum AuditOutcome {
+  success
+  failure
+
+  @@map("audit_outcome")
+}
+
+model User {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String       @db.VarChar(255)
+  email             String       @unique(map: "uq_users_email") @db.VarChar(320)
+  emailVerified     Boolean      @default(false) @map("email_verified")
+  image             String?      @db.Text
+  version           Int          @default(1)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  memberships       Membership[]
+  sessions          Session[]
+  authoredAuditLogs AuditLog[]   @relation("AuditActor")
+
+  @@index([deletedAt], map: "idx_users_deleted_at")
+  @@map("users")
+}
+
+model Organization {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String           @db.VarChar(255)
+  slug        String           @unique(map: "uq_organizations_slug") @db.VarChar(100)
+  logo        String?          @db.Text
+  plan        OrganizationPlan @default(starter)
+  metadata    Json             @default("{}")
+  version     Int              @default(1)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  workspaces  Workspace[]
+  roles       Role[]
+  memberships Membership[]
+  sessions    Session[]
+  auditLogs   AuditLog[]
+  settings    Setting[]
+
+  @@index([plan, deletedAt], map: "idx_organizations_plan_deleted")
+  @@index([deletedAt], map: "idx_organizations_deleted_at")
+  @@map("organizations")
+}
+
+model Workspace {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  name           String       @db.VarChar(255)
+  slug           String       @db.VarChar(100)
+  isDefault      Boolean      @default(false) @map("is_default")
+  metadata       Json         @default("{}")
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_workspaces_organization")
+  activeSessions Session[]
+  auditLogs      AuditLog[]
+  settings       Setting[]
+
+  @@unique([organizationId, slug], map: "uq_workspaces_organization_slug")
+  @@unique([id, organizationId], map: "uq_workspaces_id_organization")
+  @@index([organizationId, deletedAt], map: "idx_workspaces_organization_deleted")
+  @@map("workspaces")
+}
+
+model Role {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  key            String       @db.VarChar(64)
+  name           String       @db.VarChar(100)
+  description    String?      @db.Text
+  permissions    String[]     @default([])
+  isSystem       Boolean      @default(false) @map("is_system")
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_roles_organization")
+  memberships    Membership[]
+
+  @@unique([organizationId, key], map: "uq_roles_organization_key")
+  @@index([organizationId, deletedAt], map: "idx_roles_organization_deleted")
+  @@map("roles")
+}
+
+model Membership {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  roleKey        String           @map("role_key") @db.VarChar(64)
+  status         MembershipStatus @default(active)
+  version        Int              @default(1)
+  joinedAt       DateTime         @default(now()) @map("joined_at") @db.Timestamptz(6)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_memberships_organization")
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_memberships_user")
+  role           Role             @relation(fields: [organizationId, roleKey], references: [organizationId, key], onDelete: Restrict, onUpdate: Cascade, map: "fk_memberships_role")
+
+  @@unique([organizationId, userId], map: "uq_memberships_organization_user")
+  @@index([userId, deletedAt], map: "idx_memberships_user_deleted")
+  @@index([organizationId, status, deletedAt], map: "idx_memberships_organization_status")
+  @@index([organizationId, roleKey], map: "idx_memberships_organization_role")
+  @@map("memberships")
+}
+
+model Session {
+  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String        @map("user_id") @db.Uuid
+  token                String        @unique(map: "uq_sessions_token") @db.VarChar(255)
+  expiresAt            DateTime      @map("expires_at") @db.Timestamptz(6)
+  ipAddress            String?       @map("ip_address") @db.VarChar(64)
+  userAgent            String?       @map("user_agent") @db.Text
+  activeOrganizationId String?       @map("active_organization_id") @db.Uuid
+  activeWorkspaceId    String?       @map("active_workspace_id") @db.Uuid
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  revokedAt            DateTime?     @map("revoked_at") @db.Timestamptz(6)
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_sessions_user")
+  activeOrganization   Organization? @relation(fields: [activeOrganizationId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_sessions_active_organization")
+  activeWorkspace      Workspace?    @relation(fields: [activeWorkspaceId, activeOrganizationId], references: [id, organizationId], onDelete: SetNull, onUpdate: Cascade, map: "fk_sessions_active_workspace")
+
+  @@index([userId, expiresAt], map: "idx_sessions_user_expires")
+  @@index([expiresAt, revokedAt], map: "idx_sessions_expires_revoked")
+  @@index([activeOrganizationId], map: "idx_sessions_active_organization")
+  @@map("sessions")
+}
+
+model AuditLog {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  workspaceId    String?       @map("workspace_id") @db.Uuid
+  actorUserId    String?       @map("actor_user_id") @db.Uuid
+  action         String        @db.VarChar(100)
+  entityType     String        @map("entity_type") @db.VarChar(100)
+  entityId       String?       @map("entity_id") @db.VarChar(255)
+  outcome        AuditOutcome  @default(success)
+  requestId      String?       @map("request_id") @db.VarChar(128)
+  correlationId  String?       @map("correlation_id") @db.VarChar(128)
+  ipAddress      String?       @map("ip_address") @db.VarChar(64)
+  userAgent      String?       @map("user_agent") @db.Text
+  metadata       Json          @default("{}")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_audit_logs_organization")
+  workspace      Workspace?    @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Cascade, map: "fk_audit_logs_workspace")
+  actorUser      User?         @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_audit_logs_actor")
+
+  @@index([organizationId, createdAt(sort: Desc)], map: "idx_audit_logs_organization_created")
+  @@index([workspaceId, createdAt(sort: Desc)], map: "idx_audit_logs_workspace_created")
+  @@index([actorUserId, createdAt(sort: Desc)], map: "idx_audit_logs_actor_created")
+  @@index([entityType, entityId], map: "idx_audit_logs_entity")
+  @@index([correlationId], map: "idx_audit_logs_correlation")
+  @@map("audit_logs")
+}
+
+model Setting {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  workspaceId    String?       @map("workspace_id") @db.Uuid
+  key            String        @db.VarChar(150)
+  value          Json
+  version        Int           @default(1)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_settings_organization")
+  workspace      Workspace?    @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_settings_workspace")
+
+  @@index([organizationId, deletedAt], map: "idx_settings_organization_deleted")
+  @@index([workspaceId, deletedAt], map: "idx_settings_workspace_deleted")
+  @@map("settings")
+}

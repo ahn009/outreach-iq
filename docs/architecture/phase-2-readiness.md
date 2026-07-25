@@ -273,7 +273,7 @@ PostgreSQL remains the system of record and gains pgvector support. Local
 infrastructure uses the pinned
 `pgvector/pgvector:0.8.2-pg16-bookworm` image.
 
-Phase 3 will enable the extension through a committed Prisma migration:
+Phase 3 enables the extension through a committed Prisma migration:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -364,7 +364,7 @@ snapshots, or claim evidence.
 | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | Current amendment              | Pin pgvector-enabled PostgreSQL image and document boundaries                                             |
 | Phase 2                        | Create only justified module/package directories, public surfaces, and dependency rules                   |
-| Phase 3                        | Enable `vector`; model foundational tenancy and persistence conventions                                   |
+| Phase 3                        | Implemented: enable `vector`; model foundational tenancy and persistence conventions                      |
 | Campaign and processing phases | Add BullMQ infrastructure, outbox, queue contracts, and workers incrementally                             |
 | Research phase                 | Implement HTTP-first acquisition, extraction, snapshots, facts, and browser fallback                      |
 | AI phase                       | Implement agent ports, specialized agents, prompt versions, claims, evidence verification, and embeddings |

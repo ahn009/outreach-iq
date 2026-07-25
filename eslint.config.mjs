@@ -9,8 +9,10 @@ export default tseslint.config(
     ignores: [
       "**/.next/**",
       "**/coverage/**",
+      "**/coverage-integration/**",
       "**/dist/**",
       "**/node_modules/**",
+      "packages/database/src/generated/**",
       "**/*.d.ts",
     ],
   },

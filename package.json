@@ -20,6 +20,13 @@
     "audit:production": "npm audit --omit=dev --audit-level=high",
     "build": "turbo run build",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
+    "db:generate": "prisma generate",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:status": "prisma migrate status",
+    "db:seed": "prisma db seed",
+    "db:studio": "prisma studio",
+    "db:validate": "prisma validate",
     "dev": "turbo run dev --parallel",
     "dev:api": "npm run dev --workspace @outreach-iq/api",
     "dev:web": "npm run dev --workspace @outreach-iq/web",
@@ -28,20 +35,26 @@
     "infra:down": "docker compose --env-file .env -f infra/docker/compose.yml down",
     "infra:up": "docker compose --env-file .env -f infra/docker/compose.yml up -d",
     "lint": "eslint . --max-warnings=0",
+    "postinstall": "prisma generate",
     "test": "turbo run test",
-    "typecheck": "turbo run typecheck"
+    "test:integration": "turbo run test:integration",
+    "typecheck": "tsc --noEmit && turbo run typecheck"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@next/eslint-plugin-next": "^16.2.11",
     "@vitest/coverage-v8": "^4.1.10",
+    "dotenv": "^17.2.3",
     "eslint": "^10.8.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^16.4.0",
     "prettier": "^3.6.2",
     "prettier-plugin-tailwindcss": "^0.7.1",
+    "prisma": "7.8.0",
     "turbo": "^2.5.8",
+    "tsx": "^4.23.1",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.65.0"
+    "typescript-eslint": "^8.65.0",
+    "zod": "^4.1.12"
   }
 }

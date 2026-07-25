@@ -69,8 +69,9 @@ redacts common secret-bearing fields. Future modules inherit this baseline.
 
 ## Deferred decisions
 
-- Prisma schema, the `vector` extension migration, and PostgreSQL row-level
-  security: Phase 3.
+- Prisma schema and the `vector` extension migration were implemented in
+  Phase 3. Row-level security activation moves to the authentication and
+  tenant-context phase so policies can use a trustworthy request identity.
 - Better Auth session and RBAC model: Phase 4.
 - BullMQ connections and six workload queues: campaign/processing phases.
 - Specialized AI agents and the OpenAI provider abstraction: AI pipeline

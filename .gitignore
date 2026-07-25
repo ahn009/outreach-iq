@@ -5,8 +5,10 @@ node_modules/
 .next/
 dist/
 coverage/
+coverage-integration/
 .turbo/
 *.tsbuildinfo
+packages/database/src/generated/
 
 # Environment and secrets
 .env
