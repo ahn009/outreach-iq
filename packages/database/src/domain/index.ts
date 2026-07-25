@@ -39,6 +39,13 @@ export {
   type Membership,
 } from "./membership.js";
 export {
+  permissions,
+  systemRoleTemplates,
+  type Permission,
+  type SystemRoleKey,
+  type SystemRoleTemplate,
+} from "./permissions.js";
+export {
   createSessionSchema,
   sessionSchema,
   type CreateSessionInput,
@@ -57,3 +64,4 @@ export {
   type CreateSettingInput,
   type Setting,
 } from "./setting.js";
+export { tenantContextSchema, type TenantContext } from "./tenant-context.js";

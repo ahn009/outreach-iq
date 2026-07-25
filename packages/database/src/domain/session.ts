@@ -9,7 +9,6 @@ const sessionRecordSchema = z.object({
   expiresAt: z.date(),
   id: entityIdSchema,
   ipAddress: z.string().trim().min(1).max(64).nullable(),
-  revokedAt: z.date().nullable(),
   token: z.string().min(32).max(255),
   updatedAt: z.date(),
   userAgent: z.string().max(4_096).nullable(),

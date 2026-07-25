@@ -37,7 +37,7 @@
     "lint": "eslint . --max-warnings=0",
     "postinstall": "prisma generate",
     "test": "turbo run test",
-    "test:integration": "turbo run test:integration",
+    "test:integration": "turbo run test:integration --concurrency=1",
     "typecheck": "tsc --noEmit && turbo run typecheck"
   },
   "devDependencies": {

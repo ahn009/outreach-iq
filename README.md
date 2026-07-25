@@ -5,8 +5,9 @@ Production-oriented AI sales outreach platform built from
 
 The implemented foundation provides the monorepo, frontend and API runtimes,
 shared package boundaries, PostgreSQL 16 persistence, pgvector, strict quality
-tooling, and CI. Product features remain deferred to their documented
-implementation phases.
+tooling, CI, Better Auth credentials, database sessions, RBAC, and
+organization/workspace tenant context. Product features remain deferred to
+their documented implementation phases.
 The web runtime uses the current stable Next.js 16 because the PDF's Next.js 15
 line currently resolves to dependencies with high-severity security advisories.
 
@@ -56,32 +57,40 @@ The web app runs at `http://localhost:3000`; the API runs at
 
 ## Environment variables
 
-| Variable                      | Required    | Purpose                                         |
-| ----------------------------- | ----------- | ----------------------------------------------- |
-| `NODE_ENV`                    | Yes         | `development`, `test`, or `production`          |
-| `API_HOST`                    | Yes         | API bind address                                |
-| `API_PORT`                    | Yes         | API listening port                              |
-| `LOG_LEVEL`                   | Yes         | Pino log level                                  |
-| `CORS_ORIGINS`                | Yes         | Comma-separated allowed web origins             |
-| `NEXT_PUBLIC_API_BASE_URL`    | Yes         | Browser-visible API base URL                    |
-| `POSTGRES_USER`               | Local infra | Local PostgreSQL user                           |
-| `POSTGRES_IMAGE`              | Local infra | Pinned PostgreSQL and pgvector image            |
-| `POSTGRES_PASSWORD`           | Local infra | Local PostgreSQL password                       |
-| `POSTGRES_DB`                 | Local infra | Local PostgreSQL database                       |
-| `POSTGRES_PORT`               | Local infra | Local PostgreSQL host port                      |
-| `DATABASE_URL`                | Runtime     | Pooled PostgreSQL application connection string |
-| `DATABASE_DIRECT_URL`         | Migration   | Direct PostgreSQL migration connection string   |
-| `DATABASE_POOL_MAX`           | No          | Maximum connections per application process     |
-| `DATABASE_CONNECT_TIMEOUT_MS` | No          | New database connection timeout                 |
-| `DATABASE_IDLE_TIMEOUT_MS`    | No          | Idle pooled connection timeout                  |
-| `TEST_DATABASE_URL`           | Tests       | Dedicated disposable integration-test database  |
-| `SEED_*` variables            | Seed        | Optional development tenant bootstrap           |
-| `REDIS_PORT`                  | Local infra | Local Redis host port                           |
-| `REDIS_URL`                   | Queue phase | Redis connection string                         |
+| Variable                      | Required    | Purpose                                          |
+| ----------------------------- | ----------- | ------------------------------------------------ |
+| `NODE_ENV`                    | Yes         | `development`, `test`, or `production`           |
+| `API_HOST`                    | Yes         | API bind address                                 |
+| `API_PORT`                    | Yes         | API listening port                               |
+| `TRUST_PROXY_HOPS`            | No          | Number of trusted reverse-proxy hops             |
+| `LOG_LEVEL`                   | Yes         | Pino log level                                   |
+| `CORS_ORIGINS`                | Yes         | Comma-separated allowed web origins              |
+| `NEXT_PUBLIC_API_BASE_URL`    | Yes         | Browser-visible API base URL                     |
+| `BETTER_AUTH_SECRET`          | Production  | Authentication signing secret, at least 32 chars |
+| `BETTER_AUTH_URL`             | Yes         | Canonical API origin                             |
+| `AUTH_WEB_URL`                | Yes         | Canonical web origin for authentication links    |
+| `AUTH_SESSION_*`              | No          | Session lifetime and rolling-renewal settings    |
+| `AUTH_RATE_LIMIT_*`           | No          | Authentication attempt window and limit          |
+| `ARGON2_*`                    | No          | Argon2id cost parameters                         |
+| `AUTH_NOTIFICATION_*`         | Dev         | Development verification/reset artifact storage  |
+| `POSTGRES_USER`               | Local infra | Local PostgreSQL user                            |
+| `POSTGRES_IMAGE`              | Local infra | Pinned PostgreSQL and pgvector image             |
+| `POSTGRES_PASSWORD`           | Local infra | Local PostgreSQL password                        |
+| `POSTGRES_DB`                 | Local infra | Local PostgreSQL database                        |
+| `POSTGRES_PORT`               | Local infra | Local PostgreSQL host port                       |
+| `DATABASE_URL`                | Runtime     | Pooled PostgreSQL application connection string  |
+| `DATABASE_DIRECT_URL`         | Migration   | Direct PostgreSQL migration connection string    |
+| `DATABASE_POOL_MAX`           | No          | Maximum connections per application process      |
+| `DATABASE_CONNECT_TIMEOUT_MS` | No          | New database connection timeout                  |
+| `DATABASE_IDLE_TIMEOUT_MS`    | No          | Idle pooled connection timeout                   |
+| `TEST_DATABASE_URL`           | Tests       | Dedicated disposable integration-test database   |
+| `SEED_*` variables            | Seed        | Optional development tenant bootstrap            |
+| `REDIS_PORT`                  | Local infra | Local Redis host port                            |
+| `REDIS_URL`                   | Queue phase | Redis connection string                          |
 
 Use `.env.example` as the canonical development template. Never commit `.env`.
 
-## Foundation API
+## API
 
 All API responses use the documented response envelope.
 
@@ -89,6 +98,12 @@ All API responses use the documented response envelope.
 | ------ | ---------------- | -------------------------- |
 | `GET`  | `/api/v1/health` | Process health and version |
 | `GET`  | `/api/v1/ready`  | Readiness for traffic      |
+
+Authentication endpoints are mounted below `/api/v1/auth`: `register`,
+`login`, `verify-email`, `forgot-password`, `reset-password`, `logout`,
+`logout-all`, `change-password`, `me`, `session`, and `profile`. See the
+[authentication guide](docs/authentication/README.md#api) for methods and
+contracts.
 
 Unknown routes return:
 
@@ -107,6 +122,7 @@ Unknown routes return:
 - [Phase 1 architecture](docs/architecture/phase-1-foundation.md)
 - [Phase 2 readiness decisions](docs/architecture/phase-2-readiness.md)
 - [Phase 3 database foundation](docs/database/README.md)
+- [Phase 4 authentication and tenancy](docs/authentication/README.md)
 - [Technical specification](documentation-for-outreach-iq.pdf)
 
 ## Phase status
@@ -114,5 +130,5 @@ Unknown routes return:
 - [x] Phase 1: Project foundation
 - [ ] Phase 2: Folder/domain structure expansion
 - [x] Phase 3: Database foundation
-- [ ] Phase 4: Authentication
+- [x] Phase 4: Authentication
 - [ ] Remaining product modules

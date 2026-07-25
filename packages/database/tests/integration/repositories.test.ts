@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
   connectTestDatabase,
+  databaseClient,
   disconnectTestDatabase,
   repositories,
   resetTestDatabase,
@@ -116,7 +117,7 @@ describe("foundation repositories", () => {
     ).rejects.toThrow();
   });
 
-  it("revokes and removes expired sessions", async () => {
+  it("deletes revoked sessions and removes expired sessions", async () => {
     const user = await repositories.users.create({
       email: "owner@example.com",
       name: "Owner",
@@ -136,9 +137,12 @@ describe("foundation repositories", () => {
     await expect(
       repositories.sessions.findActiveByToken(activeSession.token),
     ).resolves.toBeNull();
+    await expect(
+      databaseClient.session.count({ where: { id: activeSession.id } }),
+    ).resolves.toBe(0);
 
     await expect(repositories.sessions.deleteExpired(new Date())).resolves.toBe(
-      2,
+      1,
     );
     await expect(
       repositories.sessions.findActiveByToken(expiredSession.token),

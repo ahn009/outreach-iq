@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from "express";
 
 import type { ErrorResponse } from "@outreach-iq/shared-types";
+import { ZodError } from "zod";
 
 import { ApplicationError } from "../errors/application-error.js";
 
@@ -23,7 +24,23 @@ export const errorHandler: ErrorRequestHandler = (
     return;
   }
 
-  request.log.error({ error }, "Unhandled application error");
+  if (error instanceof ZodError) {
+    const body: ErrorResponse = {
+      error: {
+        code: "VALIDATION_FAILED",
+        details: error.issues.map((issue) => ({
+          message: issue.message,
+          path: issue.path,
+        })),
+        message: "The request payload is invalid.",
+      },
+    };
+
+    response.status(400).json(body);
+    return;
+  }
+
+  request.log.error({ err: error }, "Unhandled application error");
 
   const body: ErrorResponse = {
     error: {

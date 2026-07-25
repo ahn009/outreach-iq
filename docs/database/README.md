@@ -46,12 +46,14 @@ Organization 1 ── * Setting (organization or workspace scope)
 
 | Entity       | Responsibility                                                           |
 | ------------ | ------------------------------------------------------------------------ |
-| User         | Platform identity profile; credentials and provider accounts are Phase 4 |
+| User         | Platform identity profile                                                |
 | Organization | Tenant and future billing boundary                                       |
 | Workspace    | Operational scope under an organization                                  |
 | Role         | Organization-owned permission set                                        |
 | Membership   | One user's role and status in one organization                           |
 | Session      | Better Auth-compatible session core plus active tenant/workspace context |
+| Account      | Better Auth credential and future OAuth provider identity                |
+| Verification | One-time email verification and password reset records                   |
 | AuditLog     | Append-oriented security and activity history                            |
 | Setting      | Typed-at-the-boundary JSON value at organization or workspace scope      |
 
@@ -89,9 +91,9 @@ preserves stable identity and prevents a new record from accidentally
 inheriting historical references. A future explicit restoration or
 anonymization use case may change that policy through a new migration.
 
-Sessions use `revoked_at` instead of generic soft deletion. Expired and revoked
-sessions may be hard-deleted by retention maintenance. Audit logs expose only
-append/list operations through their repository.
+Better Auth sessions use hard deletion for revocation. Expired sessions may be
+hard-deleted by retention maintenance. Audit logs preserve the security event
+history and expose only append/list operations through their repository.
 
 Hard-delete foreign-key behavior is deliberate:
 
@@ -114,6 +116,7 @@ Indexes follow demonstrated foundation access paths:
 - tenant plus soft-delete/status indexes for active list queries;
 - session user/expiry and cleanup indexes;
 - descending audit indexes for organization, workspace, and actor timelines;
+- security-audit action and descending timestamp;
 - audit entity and correlation lookup indexes;
 - setting scope indexes.
 
@@ -228,7 +231,7 @@ creates:
 
 - one development user without credentials;
 - one organization;
-- owner, admin, member, and viewer system roles;
+- owner, admin, manager, and member system roles;
 - one default workspace;
 - an owner membership.
 
@@ -285,22 +288,16 @@ create the second test database.
 
 ## Row-level security
 
-The schema is tenant-keyed and ready for row-level security, but Phase 3 does
-not enable policies. A correct policy requires a trustworthy authenticated
-organization context set on every request/transaction and a separate
-migration/maintenance role. Authentication and tenant-context propagation are
-explicitly outside this phase.
-
-Enabling permissive policies would provide false protection; enabling strict
-policies without identity context would break migrations, seeds, and
-application access. Phase 4 must define the transaction-local tenant setting,
-connection-pool reset behavior, bypass roles, and policy tests before RLS is
-activated.
+Phase 4 added transaction-local organization/workspace settings and stable SQL
+helper functions. `PrismaUnitOfWork.executeInTenant` applies them on the same
+transaction used by repository callbacks. Policies remain disabled until
+separate migration and restricted runtime roles are deployed. See the
+[authentication RLS activation plan](../authentication/README.md#rls-preparation-and-activation).
 
 ## Future expansion
 
-- Phase 4 will validate Better Auth's final adapter requirements and add only
-  the provider account/verification records it actually needs.
+- Phase 4 added Better Auth account, verification, authentication-rate-limit,
+  and tenant-session requirements through its own migration.
 - Organization services will enforce tenant authorization and role lifecycle
   rules above these repositories.
 - Campaign, contact, research, evidence, AI claim, queue outbox, email, and

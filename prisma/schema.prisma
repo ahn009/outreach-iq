@@ -42,6 +42,7 @@ model User {
   deletedAt         DateTime?    @map("deleted_at") @db.Timestamptz(6)
   memberships       Membership[]
   sessions          Session[]
+  accounts          Account[]
   authoredAuditLogs AuditLog[]   @relation("AuditActor")
 
   @@index([deletedAt], map: "idx_users_deleted_at")
@@ -146,20 +147,64 @@ model Session {
   activeWorkspaceId    String?       @map("active_workspace_id") @db.Uuid
   createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  revokedAt            DateTime?     @map("revoked_at") @db.Timestamptz(6)
   user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_sessions_user")
   activeOrganization   Organization? @relation(fields: [activeOrganizationId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_sessions_active_organization")
   activeWorkspace      Workspace?    @relation(fields: [activeWorkspaceId, activeOrganizationId], references: [id, organizationId], onDelete: SetNull, onUpdate: Cascade, map: "fk_sessions_active_workspace")
 
   @@index([userId, expiresAt], map: "idx_sessions_user_expires")
-  @@index([expiresAt, revokedAt], map: "idx_sessions_expires_revoked")
+  @@index([expiresAt], map: "idx_sessions_expires")
   @@index([activeOrganizationId], map: "idx_sessions_active_organization")
   @@map("sessions")
 }
 
+model Account {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId             String    @map("account_id") @db.VarChar(255)
+  providerId            String    @map("provider_id") @db.VarChar(100)
+  userId                String    @map("user_id") @db.Uuid
+  accessToken           String?   @map("access_token") @db.Text
+  refreshToken          String?   @map("refresh_token") @db.Text
+  idToken               String?   @map("id_token") @db.Text
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(6)
+  scope                 String?   @db.Text
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_accounts_user")
+
+  @@unique([providerId, accountId], map: "uq_accounts_provider_account")
+  @@index([userId], map: "idx_accounts_user")
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identifier String   @db.VarChar(512)
+  value      String   @db.Text
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([identifier], map: "idx_verifications_identifier")
+  @@index([expiresAt], map: "idx_verifications_expires")
+  @@map("verifications")
+}
+
+model AuthenticationRateLimit {
+  key             String   @id @db.VarChar(128)
+  count           Int
+  windowStartedAt DateTime @map("window_started_at") @db.Timestamptz(6)
+  expiresAt       DateTime @map("expires_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([expiresAt], map: "idx_authentication_rate_limits_expires")
+  @@map("authentication_rate_limits")
+}
+
 model AuditLog {
   id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String        @map("organization_id") @db.Uuid
+  organizationId String?       @map("organization_id") @db.Uuid
   workspaceId    String?       @map("workspace_id") @db.Uuid
   actorUserId    String?       @map("actor_user_id") @db.Uuid
   action         String        @db.VarChar(100)
@@ -172,13 +217,14 @@ model AuditLog {
   userAgent      String?       @map("user_agent") @db.Text
   metadata       Json          @default("{}")
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_audit_logs_organization")
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_audit_logs_organization")
   workspace      Workspace?    @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Cascade, map: "fk_audit_logs_workspace")
   actorUser      User?         @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_audit_logs_actor")
 
   @@index([organizationId, createdAt(sort: Desc)], map: "idx_audit_logs_organization_created")
   @@index([workspaceId, createdAt(sort: Desc)], map: "idx_audit_logs_workspace_created")
   @@index([actorUserId, createdAt(sort: Desc)], map: "idx_audit_logs_actor_created")
+  @@index([action, createdAt(sort: Desc)], map: "idx_audit_logs_action_created")
   @@index([entityType, entityId], map: "idx_audit_logs_entity")
   @@index([correlationId], map: "idx_audit_logs_correlation")
   @@map("audit_logs")

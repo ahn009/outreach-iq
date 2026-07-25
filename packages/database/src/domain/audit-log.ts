@@ -9,7 +9,7 @@ import {
 
 export const auditOutcomeSchema = z.enum(["success", "failure"]);
 
-export const auditLogSchema = z.object({
+const auditLogRecordSchema = z.object({
   ...immutableEntityFields,
   action: keySchema.max(100),
   actorUserId: entityIdSchema.nullable(),
@@ -18,14 +18,30 @@ export const auditLogSchema = z.object({
   entityType: keySchema.max(100),
   ipAddress: z.string().trim().min(1).max(64).nullable(),
   metadata: jsonObjectSchema,
-  organizationId: entityIdSchema,
+  organizationId: entityIdSchema.nullable(),
   outcome: auditOutcomeSchema,
   requestId: z.string().trim().min(1).max(128).nullable(),
   userAgent: z.string().max(4_096).nullable(),
   workspaceId: entityIdSchema.nullable(),
 });
 
-export const createAuditLogSchema = auditLogSchema
+const hasValidAuditScope = (auditLog: {
+  readonly organizationId: string | null;
+  readonly workspaceId: string | null;
+}): boolean =>
+  auditLog.workspaceId === null || auditLog.organizationId !== null;
+
+const auditScopeError = {
+  message: "A workspace-scoped audit log requires an organization.",
+  path: ["workspaceId"],
+};
+
+export const auditLogSchema = auditLogRecordSchema.refine(
+  hasValidAuditScope,
+  auditScopeError,
+);
+
+export const createAuditLogSchema = auditLogRecordSchema
   .omit({
     createdAt: true,
     id: true,
@@ -36,11 +52,13 @@ export const createAuditLogSchema = auditLogSchema
     entityId: z.string().trim().min(1).max(255).nullable().default(null),
     ipAddress: z.string().trim().min(1).max(64).nullable().default(null),
     metadata: jsonObjectSchema.default({}),
+    organizationId: entityIdSchema.nullable().default(null),
     outcome: auditOutcomeSchema.default("success"),
     requestId: z.string().trim().min(1).max(128).nullable().default(null),
     userAgent: z.string().max(4_096).nullable().default(null),
     workspaceId: entityIdSchema.nullable().default(null),
-  });
+  })
+  .refine(hasValidAuditScope, auditScopeError);
 
 export type AuditLog = z.output<typeof auditLogSchema>;
 export type CreateAuditLogInput = z.input<typeof createAuditLogSchema>;

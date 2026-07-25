@@ -4,6 +4,7 @@ import {
   disconnectDatabase,
   PrismaUnitOfWork,
   readDatabaseEnvironment,
+  systemRoleTemplates,
   type FoundationRepositories,
 } from "@outreach-iq/database";
 import { z } from "zod";
@@ -40,46 +41,6 @@ const seedEnvironmentSchema = z.object({
       .optional(),
   ),
 });
-
-const systemRoles = [
-  {
-    description: "Full organization access, including billing and ownership.",
-    key: "owner",
-    name: "Owner",
-    permissions: [
-      "organization.manage",
-      "workspace.manage",
-      "member.manage",
-      "billing.manage",
-      "campaign.manage",
-      "settings.manage",
-    ],
-  },
-  {
-    description: "Organization administration without ownership or billing.",
-    key: "admin",
-    name: "Admin",
-    permissions: [
-      "organization.update",
-      "workspace.manage",
-      "member.manage",
-      "campaign.manage",
-      "settings.manage",
-    ],
-  },
-  {
-    description: "Create and manage assigned outreach work.",
-    key: "member",
-    name: "Member",
-    permissions: ["campaign.manage", "workspace.read", "settings.read"],
-  },
-  {
-    description: "Read-only access to organization data.",
-    key: "viewer",
-    name: "Viewer",
-    permissions: ["campaign.read", "workspace.read", "settings.read"],
-  },
-] as const;
 
 const requiredSeedValue = (
   value: string | undefined,
@@ -137,7 +98,7 @@ const seedFoundation = async (
       slug: organizationSlug,
     }));
 
-  for (const roleDefinition of systemRoles) {
+  for (const roleDefinition of systemRoleTemplates) {
     const existingRole = await repositories.roles.findByKey(
       organization.id,
       roleDefinition.key,

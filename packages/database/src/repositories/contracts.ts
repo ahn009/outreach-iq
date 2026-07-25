@@ -64,7 +64,7 @@ export interface SessionRepository {
   create(input: CreateSessionInput): Promise<Session>;
   deleteExpired(before: Date): Promise<number>;
   findActiveByToken(token: string, now?: Date): Promise<Session | null>;
-  revoke(id: string, revokedAt?: Date): Promise<void>;
+  revoke(id: string): Promise<void>;
 }
 
 export interface AuditLogRepository {

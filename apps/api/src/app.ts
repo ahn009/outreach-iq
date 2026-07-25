@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import cors from "cors";
-import express, { type Express } from "express";
+import express, { type Express, type Router } from "express";
 import helmet from "helmet";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
@@ -13,6 +13,7 @@ import { errorHandler } from "./shared/http/error-handler.js";
 import { notFoundHandler } from "./shared/http/not-found-handler.js";
 
 export interface ApplicationDependencies {
+  readonly authenticationRouter?: Router;
   readonly logger?: Logger;
 }
 
@@ -23,6 +24,9 @@ export const buildApplication = (
   const logger = dependencies.logger ?? defaultLogger;
 
   application.disable("x-powered-by");
+  if (environment.TRUST_PROXY_HOPS > 0) {
+    application.set("trust proxy", environment.TRUST_PROXY_HOPS);
+  }
   application.use(
     pinoHttp({
       genReqId: (request, response) => {
@@ -48,6 +52,9 @@ export const buildApplication = (
   application.use(express.json({ limit: "1mb" }));
 
   application.use("/api/v1", createHealthRouter());
+  if (dependencies.authenticationRouter !== undefined) {
+    application.use("/api/v1/auth", dependencies.authenticationRouter);
+  }
 
   application.use(notFoundHandler);
   application.use(errorHandler);

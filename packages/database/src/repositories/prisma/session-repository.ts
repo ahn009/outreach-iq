@@ -27,7 +27,6 @@ export class PrismaSessionRepository implements SessionRepository {
         expiresAt: {
           gt: now,
         },
-        revokedAt: null,
         token,
         user: {
           deletedAt: null,
@@ -38,14 +37,10 @@ export class PrismaSessionRepository implements SessionRepository {
     return session === null ? null : sessionSchema.parse(session);
   }
 
-  public async revoke(id: string, revokedAt: Date = new Date()): Promise<void> {
-    const result = await this.client.session.updateMany({
-      data: {
-        revokedAt,
-      },
+  public async revoke(id: string): Promise<void> {
+    const result = await this.client.session.deleteMany({
       where: {
         id,
-        revokedAt: null,
       },
     });
 
@@ -57,18 +52,9 @@ export class PrismaSessionRepository implements SessionRepository {
   public async deleteExpired(before: Date): Promise<number> {
     const result = await this.client.session.deleteMany({
       where: {
-        OR: [
-          {
-            expiresAt: {
-              lte: before,
-            },
-          },
-          {
-            revokedAt: {
-              lte: before,
-            },
-          },
-        ],
+        expiresAt: {
+          lte: before,
+        },
       },
     });
 

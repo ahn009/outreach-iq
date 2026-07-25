@@ -7,11 +7,14 @@ import {
 import { buildApplication } from "./app.js";
 import { environment } from "./config/environment.js";
 import { logger } from "./config/logger.js";
+import { createAuthenticationModule } from "./modules/authentication/authentication.module.js";
 
 const databaseClient = getDatabaseClient();
 await connectDatabase(databaseClient);
 
-const application = buildApplication();
+const application = buildApplication({
+  authenticationRouter: createAuthenticationModule(databaseClient),
+});
 
 const server = application.listen(
   environment.API_PORT,

@@ -10,6 +10,8 @@ export {
 } from "./client/database-environment.js";
 export {
   PrismaUnitOfWork,
+  type FoundationUnitOfWork,
+  type TenantScope,
   type TransactionOptions,
   type TransactionWork,
 } from "./client/unit-of-work.js";
