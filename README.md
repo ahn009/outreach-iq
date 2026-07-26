@@ -5,9 +5,9 @@ Production-oriented AI sales outreach platform built from
 
 The implemented foundation provides the monorepo, frontend and API runtimes,
 shared package boundaries, PostgreSQL 16 persistence, pgvector, strict quality
-tooling, CI, Better Auth credentials, database sessions, RBAC, and
-organization/workspace tenant context. Product features remain deferred to
-their documented implementation phases.
+tooling, CI, Better Auth credentials, database sessions, RBAC,
+organization/workspace tenant context, and the tenant-safe lead management and
+import foundation.
 The web runtime uses the current stable Next.js 16 because the PDF's Next.js 15
 line currently resolves to dependencies with high-severity security advisories.
 
@@ -73,6 +73,8 @@ The web app runs at `http://localhost:3000`; the API runs at
 | `AUTH_RATE_LIMIT_*`           | No          | Authentication attempt window and limit          |
 | `ARGON2_*`                    | No          | Argon2id cost parameters                         |
 | `AUTH_NOTIFICATION_*`         | Dev         | Development verification/reset artifact storage  |
+| `LEAD_IMPORT_MAX_FILE_BYTES`  | No          | Maximum CSV/XLSX multipart file size             |
+| `GOOGLE_SHEETS_ACCESS_TOKEN`  | Dev         | Optional read-only development access token      |
 | `POSTGRES_USER`               | Local infra | Local PostgreSQL user                            |
 | `POSTGRES_IMAGE`              | Local infra | Pinned PostgreSQL and pgvector image             |
 | `POSTGRES_PASSWORD`           | Local infra | Local PostgreSQL password                        |
@@ -105,6 +107,10 @@ Authentication endpoints are mounted below `/api/v1/auth`: `register`,
 [authentication guide](docs/authentication/README.md#api) for methods and
 contracts.
 
+Lead management endpoints for companies, contacts, tags, lists, notes, custom
+fields, mappings, and imports are mounted directly below `/api/v1`. See the
+[lead management guide](docs/leads/README.md#api).
+
 Unknown routes return:
 
 ```json
@@ -123,6 +129,7 @@ Unknown routes return:
 - [Phase 2 readiness decisions](docs/architecture/phase-2-readiness.md)
 - [Phase 3 database foundation](docs/database/README.md)
 - [Phase 4 authentication and tenancy](docs/authentication/README.md)
+- [Phase 5 lead management and imports](docs/leads/README.md)
 - [Technical specification](documentation-for-outreach-iq.pdf)
 
 ## Phase status
@@ -131,4 +138,5 @@ Unknown routes return:
 - [ ] Phase 2: Folder/domain structure expansion
 - [x] Phase 3: Database foundation
 - [x] Phase 4: Authentication
+- [x] Phase 5: Lead management foundation
 - [ ] Remaining product modules

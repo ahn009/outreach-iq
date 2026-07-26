@@ -7,13 +7,16 @@ import {
 import { buildApplication } from "./app.js";
 import { environment } from "./config/environment.js";
 import { logger } from "./config/logger.js";
-import { createAuthenticationModule } from "./modules/authentication/authentication.module.js";
+import { composeAuthenticationModule } from "./modules/authentication/authentication.module.js";
+import { createLeadsModule } from "./modules/leads/leads.module.js";
 
 const databaseClient = getDatabaseClient();
 await connectDatabase(databaseClient);
+const authentication = composeAuthenticationModule(databaseClient);
 
 const application = buildApplication({
-  authenticationRouter: createAuthenticationModule(databaseClient),
+  authenticationRouter: authentication.router,
+  leadsRouter: createLeadsModule(databaseClient, authentication),
 });
 
 const server = application.listen(

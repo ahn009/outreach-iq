@@ -10,6 +10,10 @@ export const permissions = [
   "role.manage",
   "settings.read",
   "settings.manage",
+  "leads.read",
+  "leads.manage",
+  "imports.manage",
+  "custom_fields.manage",
 ] as const;
 
 export type Permission = (typeof permissions)[number];
@@ -49,6 +53,10 @@ export const systemRoleTemplates: readonly SystemRoleTemplate[] = [
       "member.read",
       "settings.read",
       "settings.manage",
+      "leads.read",
+      "leads.manage",
+      "imports.manage",
+      "custom_fields.manage",
     ],
   },
   {
@@ -60,6 +68,7 @@ export const systemRoleTemplates: readonly SystemRoleTemplate[] = [
       "workspace.read",
       "member.read",
       "settings.read",
+      "leads.read",
     ],
   },
 ];

@@ -14,6 +14,7 @@ import { notFoundHandler } from "./shared/http/not-found-handler.js";
 
 export interface ApplicationDependencies {
   readonly authenticationRouter?: Router;
+  readonly leadsRouter?: Router;
   readonly logger?: Logger;
 }
 
@@ -54,6 +55,9 @@ export const buildApplication = (
   application.use("/api/v1", createHealthRouter());
   if (dependencies.authenticationRouter !== undefined) {
     application.use("/api/v1/auth", dependencies.authenticationRouter);
+  }
+  if (dependencies.leadsRouter !== undefined) {
+    application.use("/api/v1", dependencies.leadsRouter);
   }
 
   application.use(notFoundHandler);

@@ -14,11 +14,13 @@ const buttonVariants = cva(
     variants: {
       size: {
         default: "h-9 px-4 py-2",
+        icon: "size-9",
         lg: "h-11 rounded-lg px-6",
         sm: "h-8 rounded-md px-3 text-xs",
       },
       variant: {
         default: "bg-primary text-primary-foreground hover:opacity-90",
+        ghost: "hover:bg-muted",
         outline: "border bg-background hover:bg-muted",
       },
     },

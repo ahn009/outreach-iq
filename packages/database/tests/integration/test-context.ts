@@ -37,6 +37,22 @@ export const disconnectTestDatabase = async (): Promise<void> => {
 
 export const resetTestDatabase = async (): Promise<void> => {
   await databaseClient.$transaction([
+    databaseClient.importError.deleteMany(),
+    databaseClient.importRow.deleteMany(),
+    databaseClient.importJob.deleteMany(),
+    databaseClient.contactCustomValue.deleteMany(),
+    databaseClient.companyCustomValue.deleteMany(),
+    databaseClient.customField.deleteMany(),
+    databaseClient.leadNote.deleteMany(),
+    databaseClient.leadListMember.deleteMany(),
+    databaseClient.leadList.deleteMany(),
+    databaseClient.contactTag.deleteMany(),
+    databaseClient.companyTag.deleteMany(),
+    databaseClient.tag.deleteMany(),
+    databaseClient.contact.deleteMany(),
+    databaseClient.company.deleteMany(),
+    databaseClient.columnMapping.deleteMany(),
+    databaseClient.duplicateRuleSet.deleteMany(),
     databaseClient.authenticationRateLimit.deleteMany(),
     databaseClient.verification.deleteMany(),
     databaseClient.auditLog.deleteMany(),

@@ -125,8 +125,9 @@ organization and one active setting key per organization or workspace scope.
 These constraints live in SQL because they cannot be expressed completely in
 the Prisma schema.
 
-Future indexes require query plans and production-shaped measurements. No
-speculative vector, full-text, or high-cardinality indexes are created here.
+Phase 3 created no speculative vector, full-text, or high-cardinality indexes.
+Phase 5 later added query-backed lead-directory full-text/trigram indexes; see
+the [lead indexing strategy](../leads/README.md#search-and-indexes).
 
 ## pgvector
 
@@ -170,7 +171,9 @@ may translate those calls to Prisma. Repositories:
 - surface concurrency and missing-record errors;
 - avoid leaking generated Prisma models into application services.
 
-Multi-record use cases execute through `PrismaUnitOfWork`:
+Foundation use cases execute through `PrismaUnitOfWork`; Phase 5 lead use cases
+use the parallel `PrismaLeadUnitOfWork`. Both expose transaction-bound
+repositories:
 
 ```ts
 await unitOfWork.execute(async (repositories) => {
@@ -300,9 +303,10 @@ separate migration and restricted runtime roles are deployed. See the
   and tenant-session requirements through its own migration.
 - Organization services will enforce tenant authorization and role lifecycle
   rules above these repositories.
-- Campaign, contact, research, evidence, AI claim, queue outbox, email, and
-  analytics tables will live in their owning modules and arrive through
-  independent migrations.
+- Phase 5 added company, contact, taxonomy, custom-field, note, mapping,
+  duplicate-rule, and import records through an independent migration.
+- Campaign, research, evidence, AI claim, queue outbox, email, and analytics
+  tables will live in their owning modules and arrive through later migrations.
 - Embedding tables will use pgvector while preserving the source-to-fact-to-
   claim evidence chain documented in the Phase 2 readiness decisions.
 - If modules are later extracted into services, repository contracts and

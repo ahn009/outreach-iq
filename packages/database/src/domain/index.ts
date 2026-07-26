@@ -65,3 +65,9 @@ export {
   type Setting,
 } from "./setting.js";
 export { tenantContextSchema, type TenantContext } from "./tenant-context.js";
+export * from "./lead-common.js";
+export * from "./company.js";
+export * from "./contact.js";
+export * from "./lead-taxonomy.js";
+export * from "./custom-field.js";
+export * from "./lead-import.js";

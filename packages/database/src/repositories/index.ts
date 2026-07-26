@@ -19,3 +19,21 @@ export type {
 } from "./identity-contracts.js";
 export { createFoundationRepositories } from "./prisma/factory.js";
 export { createIdentityRepositories } from "./prisma/identity-factory.js";
+export { createLeadRepositories } from "./prisma/lead-factory.js";
+export type {
+  CompanyRepository,
+  ContactRepository,
+  CreateColumnMappingInput,
+  CreateImportJobInput,
+  CreateImportErrorInput,
+  CreateImportRowInput,
+  CustomFieldRepository,
+  DuplicateCandidateValues,
+  ImportedTarget,
+  ImportRepository,
+  LeadRepositories,
+  SetCustomFieldValueInput,
+  TaxonomyRepository,
+  TenantScope as LeadTenantScope,
+  UpdateImportJobInput,
+} from "./lead-contracts.js";

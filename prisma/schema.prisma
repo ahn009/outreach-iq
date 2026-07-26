@@ -30,6 +30,81 @@ enum AuditOutcome {
   @@map("audit_outcome")
 }
 
+enum LeadSource {
+  manual
+  csv
+  xlsx
+  google_sheets
+  api
+
+  @@map("lead_source")
+}
+
+enum ContactStatus {
+  active
+  inactive
+  invalid
+  do_not_contact
+
+  @@map("contact_status")
+}
+
+enum LeadEntityType {
+  company
+  contact
+
+  @@map("lead_entity_type")
+}
+
+enum CustomFieldType {
+  text
+  number
+  date
+  boolean
+  url
+  select
+
+  @@map("custom_field_type")
+}
+
+enum ImportSourceType {
+  csv
+  xlsx
+  google_sheets
+
+  @@map("import_source_type")
+}
+
+enum ImportStatus {
+  pending
+  preview_ready
+  importing
+  completed
+  completed_with_errors
+  failed
+  cancelled
+
+  @@map("import_status")
+}
+
+enum ImportRowStatus {
+  valid
+  invalid
+  duplicate
+  imported
+  skipped
+
+  @@map("import_row_status")
+}
+
+enum ImportResolutionStatus {
+  unresolved
+  resolved
+  ignored
+
+  @@map("import_resolution_status")
+}
+
 model User {
   id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name              String       @db.VarChar(255)
@@ -44,28 +119,39 @@ model User {
   sessions          Session[]
   accounts          Account[]
   authoredAuditLogs AuditLog[]   @relation("AuditActor")
+  createdImportJobs ImportJob[]  @relation("ImportCreator")
+  leadNotes         LeadNote[]   @relation("LeadNoteAuthor")
 
   @@index([deletedAt], map: "idx_users_deleted_at")
   @@map("users")
 }
 
 model Organization {
-  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name        String           @db.VarChar(255)
-  slug        String           @unique(map: "uq_organizations_slug") @db.VarChar(100)
-  logo        String?          @db.Text
-  plan        OrganizationPlan @default(starter)
-  metadata    Json             @default("{}")
-  version     Int              @default(1)
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt   DateTime?        @map("deleted_at") @db.Timestamptz(6)
-  workspaces  Workspace[]
-  roles       Role[]
-  memberships Membership[]
-  sessions    Session[]
-  auditLogs   AuditLog[]
-  settings    Setting[]
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String             @db.VarChar(255)
+  slug              String             @unique(map: "uq_organizations_slug") @db.VarChar(100)
+  logo              String?            @db.Text
+  plan              OrganizationPlan   @default(starter)
+  metadata          Json               @default("{}")
+  version           Int                @default(1)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  workspaces        Workspace[]
+  roles             Role[]
+  memberships       Membership[]
+  sessions          Session[]
+  auditLogs         AuditLog[]
+  settings          Setting[]
+  companies         Company[]
+  contacts          Contact[]
+  tags              Tag[]
+  customFields      CustomField[]
+  leadLists         LeadList[]
+  leadNotes         LeadNote[]
+  importJobs        ImportJob[]
+  columnMappings    ColumnMapping[]
+  duplicateRuleSets DuplicateRuleSet[]
 
   @@index([plan, deletedAt], map: "idx_organizations_plan_deleted")
   @@index([deletedAt], map: "idx_organizations_deleted_at")
@@ -73,20 +159,29 @@ model Organization {
 }
 
 model Workspace {
-  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id") @db.Uuid
-  name           String       @db.VarChar(255)
-  slug           String       @db.VarChar(100)
-  isDefault      Boolean      @default(false) @map("is_default")
-  metadata       Json         @default("{}")
-  version        Int          @default(1)
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(6)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_workspaces_organization")
-  activeSessions Session[]
-  auditLogs      AuditLog[]
-  settings       Setting[]
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String             @map("organization_id") @db.Uuid
+  name              String             @db.VarChar(255)
+  slug              String             @db.VarChar(100)
+  isDefault         Boolean            @default(false) @map("is_default")
+  metadata          Json               @default("{}")
+  version           Int                @default(1)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_workspaces_organization")
+  activeSessions    Session[]
+  auditLogs         AuditLog[]
+  settings          Setting[]
+  companies         Company[]
+  contacts          Contact[]
+  tags              Tag[]
+  customFields      CustomField[]
+  leadLists         LeadList[]
+  leadNotes         LeadNote[]
+  importJobs        ImportJob[]
+  columnMappings    ColumnMapping[]
+  duplicateRuleSets DuplicateRuleSet[]
 
   @@unique([organizationId, slug], map: "uq_workspaces_organization_slug")
   @@unique([id, organizationId], map: "uq_workspaces_id_organization")
@@ -231,19 +326,392 @@ model AuditLog {
 }
 
 model Setting {
-  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String        @map("organization_id") @db.Uuid
-  workspaceId    String?       @map("workspace_id") @db.Uuid
-  key            String        @db.VarChar(150)
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  workspaceId    String?      @map("workspace_id") @db.Uuid
+  key            String       @db.VarChar(150)
   value          Json
-  version        Int           @default(1)
-  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz(6)
-  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_settings_organization")
-  workspace      Workspace?    @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_settings_workspace")
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_settings_organization")
+  workspace      Workspace?   @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_settings_workspace")
 
   @@index([organizationId, deletedAt], map: "idx_settings_organization_deleted")
   @@index([workspaceId, deletedAt], map: "idx_settings_workspace_deleted")
   @@map("settings")
+}
+
+model Company {
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId        String               @map("organization_id") @db.Uuid
+  workspaceId           String               @map("workspace_id") @db.Uuid
+  name                  String               @db.VarChar(255)
+  normalizedName        String               @map("normalized_name") @db.VarChar(255)
+  legalName             String?              @map("legal_name") @db.VarChar(255)
+  domain                String?              @db.VarChar(255)
+  normalizedDomain      String?              @map("normalized_domain") @db.VarChar(255)
+  website               String?              @db.Text
+  industry              String?              @db.VarChar(150)
+  companySize           String?              @map("company_size") @db.VarChar(100)
+  employeeCount         Int?                 @map("employee_count")
+  headquarters          String?              @db.VarChar(255)
+  country               String?              @db.Char(2)
+  city                  String?              @db.VarChar(150)
+  phone                 String?              @db.VarChar(50)
+  normalizedPhone       String?              @map("normalized_phone") @db.VarChar(50)
+  linkedinUrl           String?              @map("linkedin_url") @db.Text
+  normalizedLinkedinUrl String?              @map("normalized_linkedin_url") @db.Text
+  description           String?              @db.Text
+  source                LeadSource           @default(manual)
+  version               Int                  @default(1)
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  organization          Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_companies_organization")
+  workspace             Workspace            @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_companies_workspace")
+  contacts              Contact[]
+  tags                  CompanyTag[]
+  customValues          CompanyCustomValue[]
+  listMemberships       LeadListMember[]
+  notes                 LeadNote[]
+  importedRows          ImportRow[]          @relation("ImportedCompany")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_companies_id_tenant")
+  @@index([organizationId, workspaceId, deletedAt, createdAt(sort: Desc)], map: "idx_companies_tenant_deleted_created")
+  @@index([organizationId, workspaceId, normalizedDomain], map: "idx_companies_tenant_domain")
+  @@index([organizationId, workspaceId, normalizedName], map: "idx_companies_tenant_name")
+  @@index([organizationId, workspaceId, normalizedLinkedinUrl], map: "idx_companies_tenant_linkedin")
+  @@index([organizationId, workspaceId, normalizedPhone], map: "idx_companies_tenant_phone")
+  @@map("companies")
+}
+
+model Contact {
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId             String?              @map("company_id") @db.Uuid
+  organizationId        String               @map("organization_id") @db.Uuid
+  workspaceId           String               @map("workspace_id") @db.Uuid
+  firstName             String               @map("first_name") @db.VarChar(150)
+  lastName              String?              @map("last_name") @db.VarChar(150)
+  fullName              String               @map("full_name") @db.VarChar(301)
+  jobTitle              String?              @map("job_title") @db.VarChar(200)
+  email                 String?              @db.VarChar(320)
+  normalizedEmail       String?              @map("normalized_email") @db.VarChar(320)
+  phone                 String?              @db.VarChar(50)
+  normalizedPhone       String?              @map("normalized_phone") @db.VarChar(50)
+  linkedinUrl           String?              @map("linkedin_url") @db.Text
+  normalizedLinkedinUrl String?              @map("normalized_linkedin_url") @db.Text
+  timezone              String?              @db.VarChar(100)
+  language              String?              @db.VarChar(35)
+  status                ContactStatus        @default(active)
+  source                LeadSource           @default(manual)
+  notes                 String?              @db.Text
+  version               Int                  @default(1)
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  organization          Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_contacts_organization")
+  workspace             Workspace            @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_contacts_workspace")
+  company               Company?             @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_contacts_company")
+  tags                  ContactTag[]
+  customValues          ContactCustomValue[]
+  listMemberships       LeadListMember[]
+  leadNotes             LeadNote[]
+  importedRows          ImportRow[]          @relation("ImportedContact")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_contacts_id_tenant")
+  @@index([organizationId, workspaceId, deletedAt, createdAt(sort: Desc)], map: "idx_contacts_tenant_deleted_created")
+  @@index([organizationId, workspaceId, companyId, deletedAt], map: "idx_contacts_tenant_company")
+  @@index([organizationId, workspaceId, normalizedEmail], map: "idx_contacts_tenant_email")
+  @@index([organizationId, workspaceId, normalizedLinkedinUrl], map: "idx_contacts_tenant_linkedin")
+  @@index([organizationId, workspaceId, normalizedPhone], map: "idx_contacts_tenant_phone")
+  @@index([organizationId, workspaceId, status, deletedAt], map: "idx_contacts_tenant_status")
+  @@map("contacts")
+}
+
+model Tag {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  workspaceId    String       @map("workspace_id") @db.Uuid
+  name           String       @db.VarChar(100)
+  normalizedName String       @map("normalized_name") @db.VarChar(100)
+  color          String?      @db.VarChar(7)
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_tags_organization")
+  workspace      Workspace    @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_tags_workspace")
+  companies      CompanyTag[]
+  contacts       ContactTag[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_tags_id_tenant")
+  @@index([organizationId, workspaceId, deletedAt, name], map: "idx_tags_tenant_deleted_name")
+  @@map("tags")
+}
+
+model CompanyTag {
+  organizationId String   @map("organization_id") @db.Uuid
+  workspaceId    String   @map("workspace_id") @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  tagId          String   @map("tag_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  company        Company  @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_company_tags_company")
+  tag            Tag      @relation(fields: [tagId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_company_tags_tag")
+
+  @@id([companyId, tagId])
+  @@index([organizationId, workspaceId, tagId], map: "idx_company_tags_tenant_tag")
+  @@map("company_tags")
+}
+
+model ContactTag {
+  organizationId String   @map("organization_id") @db.Uuid
+  workspaceId    String   @map("workspace_id") @db.Uuid
+  contactId      String   @map("contact_id") @db.Uuid
+  tagId          String   @map("tag_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  contact        Contact  @relation(fields: [contactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_contact_tags_contact")
+  tag            Tag      @relation(fields: [tagId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_contact_tags_tag")
+
+  @@id([contactId, tagId])
+  @@index([organizationId, workspaceId, tagId], map: "idx_contact_tags_tenant_tag")
+  @@map("contact_tags")
+}
+
+model CustomField {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  workspaceId    String               @map("workspace_id") @db.Uuid
+  entityType     LeadEntityType       @map("entity_type")
+  key            String               @db.VarChar(100)
+  name           String               @db.VarChar(150)
+  type           CustomFieldType
+  options        Json                 @default("[]")
+  isRequired     Boolean              @default(false) @map("is_required")
+  position       Int                  @default(0)
+  version        Int                  @default(1)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_custom_fields_organization")
+  workspace      Workspace            @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_custom_fields_workspace")
+  companyValues  CompanyCustomValue[]
+  contactValues  ContactCustomValue[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_custom_fields_id_tenant")
+  @@index([organizationId, workspaceId, entityType, deletedAt, position], map: "idx_custom_fields_tenant_entity")
+  @@map("custom_fields")
+}
+
+model CompanyCustomValue {
+  organizationId String      @map("organization_id") @db.Uuid
+  workspaceId    String      @map("workspace_id") @db.Uuid
+  companyId      String      @map("company_id") @db.Uuid
+  customFieldId  String      @map("custom_field_id") @db.Uuid
+  value          Json
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  company        Company     @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_company_custom_values_company")
+  customField    CustomField @relation(fields: [customFieldId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_company_custom_values_field")
+
+  @@id([companyId, customFieldId])
+  @@index([organizationId, workspaceId, customFieldId], map: "idx_company_custom_values_tenant_field")
+  @@map("company_custom_values")
+}
+
+model ContactCustomValue {
+  organizationId String      @map("organization_id") @db.Uuid
+  workspaceId    String      @map("workspace_id") @db.Uuid
+  contactId      String      @map("contact_id") @db.Uuid
+  customFieldId  String      @map("custom_field_id") @db.Uuid
+  value          Json
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  contact        Contact     @relation(fields: [contactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_contact_custom_values_contact")
+  customField    CustomField @relation(fields: [customFieldId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_contact_custom_values_field")
+
+  @@id([contactId, customFieldId])
+  @@index([organizationId, workspaceId, customFieldId], map: "idx_contact_custom_values_tenant_field")
+  @@map("contact_custom_values")
+}
+
+model LeadList {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  workspaceId    String           @map("workspace_id") @db.Uuid
+  name           String           @db.VarChar(150)
+  normalizedName String           @map("normalized_name") @db.VarChar(150)
+  description    String?          @db.Text
+  version        Int              @default(1)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_lead_lists_organization")
+  workspace      Workspace        @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_lead_lists_workspace")
+  members        LeadListMember[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_lead_lists_id_tenant")
+  @@index([organizationId, workspaceId, deletedAt, name], map: "idx_lead_lists_tenant_deleted_name")
+  @@map("lead_lists")
+}
+
+model LeadListMember {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  workspaceId    String         @map("workspace_id") @db.Uuid
+  leadListId     String         @map("lead_list_id") @db.Uuid
+  entityType     LeadEntityType @map("entity_type")
+  companyId      String?        @map("company_id") @db.Uuid
+  contactId      String?        @map("contact_id") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  leadList       LeadList       @relation(fields: [leadListId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_lead_list_members_list")
+  company        Company?       @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_lead_list_members_company")
+  contact        Contact?       @relation(fields: [contactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_lead_list_members_contact")
+
+  @@index([organizationId, workspaceId, leadListId], map: "idx_lead_list_members_tenant_list")
+  @@index([companyId], map: "idx_lead_list_members_company")
+  @@index([contactId], map: "idx_lead_list_members_contact")
+  @@map("lead_list_members")
+}
+
+model LeadNote {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  workspaceId    String         @map("workspace_id") @db.Uuid
+  entityType     LeadEntityType @map("entity_type")
+  companyId      String?        @map("company_id") @db.Uuid
+  contactId      String?        @map("contact_id") @db.Uuid
+  authorUserId   String?        @map("author_user_id") @db.Uuid
+  body           String         @db.Text
+  version        Int            @default(1)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_lead_notes_organization")
+  workspace      Workspace      @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_lead_notes_workspace")
+  company        Company?       @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_lead_notes_company")
+  contact        Contact?       @relation(fields: [contactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_lead_notes_contact")
+  author         User?          @relation("LeadNoteAuthor", fields: [authorUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_lead_notes_author")
+
+  @@index([organizationId, workspaceId, companyId, deletedAt, createdAt(sort: Desc)], map: "idx_lead_notes_company")
+  @@index([organizationId, workspaceId, contactId, deletedAt, createdAt(sort: Desc)], map: "idx_lead_notes_contact")
+  @@map("lead_notes")
+}
+
+model ImportJob {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String           @map("organization_id") @db.Uuid
+  workspaceId     String           @map("workspace_id") @db.Uuid
+  createdByUserId String?          @map("created_by_user_id") @db.Uuid
+  sourceType      ImportSourceType @map("source_type")
+  sourceName      String           @map("source_name") @db.VarChar(255)
+  sourceMetadata  Json             @default("{}") @map("source_metadata")
+  columnMapping   Json             @default("{}") @map("column_mapping")
+  status          ImportStatus     @default(pending)
+  progress        Int              @default(0)
+  totalRows       Int              @default(0) @map("total_rows")
+  rowsProcessed   Int              @default(0) @map("rows_processed")
+  rowsImported    Int              @default(0) @map("rows_imported")
+  rowsFailed      Int              @default(0) @map("rows_failed")
+  duplicateCount  Int              @default(0) @map("duplicate_count")
+  startedAt       DateTime?        @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime?        @map("finished_at") @db.Timestamptz(6)
+  errorReport     Json?            @map("error_report")
+  version         Int              @default(1)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_import_jobs_organization")
+  workspace       Workspace        @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_import_jobs_workspace")
+  createdBy       User?            @relation("ImportCreator", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_import_jobs_creator")
+  rows            ImportRow[]
+  errors          ImportError[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_import_jobs_id_tenant")
+  @@index([organizationId, workspaceId, createdAt(sort: Desc)], map: "idx_import_jobs_tenant_created")
+  @@index([organizationId, workspaceId, status], map: "idx_import_jobs_tenant_status")
+  @@map("import_jobs")
+}
+
+model ImportRow {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  importJobId       String          @map("import_job_id") @db.Uuid
+  organizationId    String          @map("organization_id") @db.Uuid
+  workspaceId       String          @map("workspace_id") @db.Uuid
+  rowNumber         Int             @map("row_number")
+  originalData      Json            @map("original_data")
+  normalizedData    Json            @map("normalized_data")
+  validationErrors  Json            @default("[]") @map("validation_errors")
+  duplicateMatches  Json            @default("[]") @map("duplicate_matches")
+  status            ImportRowStatus
+  importedCompanyId String?         @map("imported_company_id") @db.Uuid
+  importedContactId String?         @map("imported_contact_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  importJob         ImportJob       @relation(fields: [importJobId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_import_rows_job")
+  importedCompany   Company?        @relation("ImportedCompany", fields: [importedCompanyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_import_rows_company")
+  importedContact   Contact?        @relation("ImportedContact", fields: [importedContactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_import_rows_contact")
+
+  @@unique([importJobId, rowNumber], map: "uq_import_rows_job_row")
+  @@index([organizationId, workspaceId, importJobId, status], map: "idx_import_rows_tenant_job_status")
+  @@map("import_rows")
+}
+
+model ImportError {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  importJobId      String                 @map("import_job_id") @db.Uuid
+  organizationId   String                 @map("organization_id") @db.Uuid
+  workspaceId      String                 @map("workspace_id") @db.Uuid
+  rowNumber        Int                    @map("row_number")
+  originalData     Json                   @map("original_data")
+  validationErrors Json                   @map("validation_errors")
+  reason           String                 @db.Text
+  resolutionStatus ImportResolutionStatus @default(unresolved) @map("resolution_status")
+  resolutionNote   String?                @map("resolution_note") @db.Text
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  importJob        ImportJob              @relation(fields: [importJobId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_import_errors_job")
+
+  @@index([organizationId, workspaceId, importJobId, rowNumber], map: "idx_import_errors_tenant_job_row")
+  @@index([importJobId, resolutionStatus], map: "idx_import_errors_job_resolution")
+  @@map("import_errors")
+}
+
+model ColumnMapping {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  workspaceId    String           @map("workspace_id") @db.Uuid
+  name           String           @db.VarChar(150)
+  normalizedName String           @map("normalized_name") @db.VarChar(150)
+  sourceType     ImportSourceType @map("source_type")
+  mapping        Json
+  version        Int              @default(1)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_column_mappings_organization")
+  workspace      Workspace        @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_column_mappings_workspace")
+
+  @@index([organizationId, workspaceId, sourceType, deletedAt], map: "idx_column_mappings_tenant_source")
+  @@map("column_mappings")
+}
+
+model DuplicateRuleSet {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  workspaceId    String         @map("workspace_id") @db.Uuid
+  entityType     LeadEntityType @map("entity_type")
+  rules          Json
+  threshold      Decimal        @default(0.8) @db.Decimal(4, 3)
+  isDefault      Boolean        @default(false) @map("is_default")
+  version        Int            @default(1)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_duplicate_rule_sets_organization")
+  workspace      Workspace      @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_duplicate_rule_sets_workspace")
+
+  @@index([organizationId, workspaceId, entityType, deletedAt], map: "idx_duplicate_rule_sets_tenant_entity")
+  @@map("duplicate_rule_sets")
 }

@@ -18,6 +18,13 @@ const serverEnvironmentSchema = z
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
+    GOOGLE_SHEETS_ACCESS_TOKEN: z.string().trim().min(1).optional(),
+    LEAD_IMPORT_MAX_FILE_BYTES: z.coerce
+      .number()
+      .int()
+      .min(1_024)
+      .max(50 * 1_024 * 1_024)
+      .default(10 * 1_024 * 1_024),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
     ARGON2_MEMORY_COST_KIB: z.coerce.number().int().min(19_456).default(65_536),
     ARGON2_PARALLELISM: z.coerce.number().int().min(1).max(16).default(1),

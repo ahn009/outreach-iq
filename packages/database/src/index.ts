@@ -15,6 +15,12 @@ export {
   type TransactionOptions,
   type TransactionWork,
 } from "./client/unit-of-work.js";
+export {
+  PrismaLeadUnitOfWork,
+  type LeadTransactionOptions,
+  type LeadTransactionWork,
+  type LeadUnitOfWork,
+} from "./client/lead-unit-of-work.js";
 export * from "./domain/index.js";
 export { OptimisticConcurrencyError } from "./errors/optimistic-concurrency.js";
 export { RecordNotFoundError } from "./errors/record-not-found.js";
