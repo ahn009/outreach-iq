@@ -25,6 +25,43 @@ const serverEnvironmentSchema = z
       .min(1_024)
       .max(50 * 1_024 * 1_024)
       .default(10 * 1_024 * 1_024),
+    PLAYWRIGHT_EXECUTABLE_PATH: z.string().trim().min(1).optional(),
+    RESEARCH_BROWSER_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(1_000)
+      .max(60_000)
+      .default(15_000),
+    RESEARCH_HTTP_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(1_000)
+      .max(30_000)
+      .default(10_000),
+    RESEARCH_MAX_REDIRECTS: z.coerce.number().int().min(0).max(10).default(5),
+    RESEARCH_MAX_RESPONSE_BYTES: z.coerce
+      .number()
+      .int()
+      .min(1_024)
+      .max(10 * 1_024 * 1_024)
+      .default(5 * 1_024 * 1_024),
+    RESEARCH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+    RESEARCH_RATE_LIMIT_WINDOW_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(3_600),
+    RESEARCH_STORAGE_DIRECTORY: z
+      .string()
+      .trim()
+      .min(1)
+      .default("storage/research"),
+    RESEARCH_USER_AGENT: z
+      .string()
+      .trim()
+      .min(8)
+      .max(255)
+      .default("OutreachIQResearch/1.0 (+http://localhost:3000)"),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
     ARGON2_MEMORY_COST_KIB: z.coerce.number().int().min(19_456).default(65_536),
     ARGON2_PARALLELISM: z.coerce.number().int().min(1).max(16).default(1),

@@ -105,22 +105,141 @@ enum ImportResolutionStatus {
   @@map("import_resolution_status")
 }
 
+enum ResearchJobStatus {
+  pending
+  running
+  completed
+  completed_with_errors
+  failed
+
+  @@map("research_job_status")
+}
+
+enum ResearchSourceType {
+  website
+  about
+  services
+  contact
+  blog
+  sitemap
+  robots
+  rss
+
+  @@map("research_source_type")
+}
+
+enum ResearchDiscoveryMethod {
+  seed
+  html_link
+  sitemap
+  robots
+  feed
+
+  @@map("research_discovery_method")
+}
+
+enum ResearchFetchMethod {
+  http
+  playwright
+
+  @@map("research_fetch_method")
+}
+
+enum ResearchAttemptStatus {
+  running
+  succeeded
+  failed
+  skipped
+
+  @@map("research_attempt_status")
+}
+
+enum ResearchErrorStage {
+  discovery
+  robots
+  fetch
+  content_detection
+  extraction
+  quality
+  storage
+  persistence
+
+  @@map("research_error_stage")
+}
+
+enum ResearchEvidenceType {
+  metadata
+  heading
+  visible_text
+  structured_data
+  open_graph
+  microdata
+  link
+  feed
+  sitemap
+  robots
+
+  @@map("research_evidence_type")
+}
+
+enum ResearchExtractionMethod {
+  html_metadata
+  css_selector
+  json_ld
+  open_graph
+  microdata
+  attribute
+  pattern
+  xml
+
+  @@map("research_extraction_method")
+}
+
+enum ResearchFactType {
+  website_title
+  company_description
+  address
+  phone
+  email
+  service
+  pricing
+  industry
+  opening_hours
+  award
+  certification
+  technology
+  social_link
+  blog_post
+
+  @@map("research_fact_type")
+}
+
+enum ResearchProfileStatus {
+  empty
+  partial
+  complete
+  failed
+
+  @@map("research_profile_status")
+}
+
 model User {
-  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name              String       @db.VarChar(255)
-  email             String       @unique(map: "uq_users_email") @db.VarChar(320)
-  emailVerified     Boolean      @default(false) @map("email_verified")
-  image             String?      @db.Text
-  version           Int          @default(1)
-  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt         DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String        @db.VarChar(255)
+  email             String        @unique(map: "uq_users_email") @db.VarChar(320)
+  emailVerified     Boolean       @default(false) @map("email_verified")
+  image             String?       @db.Text
+  version           Int           @default(1)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?     @map("deleted_at") @db.Timestamptz(6)
   memberships       Membership[]
   sessions          Session[]
   accounts          Account[]
-  authoredAuditLogs AuditLog[]   @relation("AuditActor")
-  createdImportJobs ImportJob[]  @relation("ImportCreator")
-  leadNotes         LeadNote[]   @relation("LeadNoteAuthor")
+  authoredAuditLogs AuditLog[]    @relation("AuditActor")
+  createdImportJobs ImportJob[]   @relation("ImportCreator")
+  leadNotes         LeadNote[]    @relation("LeadNoteAuthor")
+  researchJobs      ResearchJob[] @relation("ResearchJobCreator")
 
   @@index([deletedAt], map: "idx_users_deleted_at")
   @@map("users")
@@ -152,6 +271,15 @@ model Organization {
   importJobs        ImportJob[]
   columnMappings    ColumnMapping[]
   duplicateRuleSets DuplicateRuleSet[]
+  researchJobs      ResearchJob[]
+  researchSources   ResearchSource[]
+  researchSnapshots ResearchSnapshot[]
+  researchMetadata  SourceMetadata[]
+  researchEvidence  ResearchEvidence[]
+  researchFacts     ResearchFact[]
+  researchProfiles  ResearchProfile[]
+  researchAttempts  ResearchAttempt[]
+  researchErrors    ResearchError[]
 
   @@index([plan, deletedAt], map: "idx_organizations_plan_deleted")
   @@index([deletedAt], map: "idx_organizations_deleted_at")
@@ -182,6 +310,15 @@ model Workspace {
   importJobs        ImportJob[]
   columnMappings    ColumnMapping[]
   duplicateRuleSets DuplicateRuleSet[]
+  researchJobs      ResearchJob[]
+  researchSources   ResearchSource[]
+  researchSnapshots ResearchSnapshot[]
+  researchMetadata  SourceMetadata[]
+  researchEvidence  ResearchEvidence[]
+  researchFacts     ResearchFact[]
+  researchProfiles  ResearchProfile[]
+  researchAttempts  ResearchAttempt[]
+  researchErrors    ResearchError[]
 
   @@unique([organizationId, slug], map: "uq_workspaces_organization_slug")
   @@unique([id, organizationId], map: "uq_workspaces_id_organization")
@@ -377,6 +514,10 @@ model Company {
   listMemberships       LeadListMember[]
   notes                 LeadNote[]
   importedRows          ImportRow[]          @relation("ImportedCompany")
+  researchJobs          ResearchJob[]
+  researchSources       ResearchSource[]
+  researchFacts         ResearchFact[]
+  researchProfiles      ResearchProfile[]
 
   @@unique([id, organizationId, workspaceId], map: "uq_companies_id_tenant")
   @@index([organizationId, workspaceId, deletedAt, createdAt(sort: Desc)], map: "idx_companies_tenant_deleted_created")
@@ -714,4 +855,301 @@ model DuplicateRuleSet {
 
   @@index([organizationId, workspaceId, entityType, deletedAt], map: "idx_duplicate_rule_sets_tenant_entity")
   @@map("duplicate_rule_sets")
+}
+
+model ResearchJob {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String             @map("organization_id") @db.Uuid
+  workspaceId       String             @map("workspace_id") @db.Uuid
+  companyId         String             @map("company_id") @db.Uuid
+  requestedByUserId String?            @map("requested_by_user_id") @db.Uuid
+  status            ResearchJobStatus  @default(pending)
+  rootUrl           String             @map("root_url") @db.Text
+  maxSources        Int                @default(12) @map("max_sources")
+  sourcesDiscovered Int                @default(0) @map("sources_discovered")
+  sourcesProcessed  Int                @default(0) @map("sources_processed")
+  snapshotsCreated  Int                @default(0) @map("snapshots_created")
+  factsCreated      Int                @default(0) @map("facts_created")
+  errorsCount       Int                @default(0) @map("errors_count")
+  startedAt         DateTime?          @map("started_at") @db.Timestamptz(6)
+  finishedAt        DateTime?          @map("finished_at") @db.Timestamptz(6)
+  correlationId     String             @map("correlation_id") @db.Uuid
+  version           Int                @default(1)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_jobs_organization")
+  workspace         Workspace          @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_jobs_workspace")
+  company           Company            @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_jobs_company")
+  requestedBy       User?              @relation("ResearchJobCreator", fields: [requestedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_research_jobs_creator")
+  snapshots         ResearchSnapshot[]
+  attempts          ResearchAttempt[]
+  errors            ResearchError[]
+  facts             ResearchFact[]
+  profiles          ResearchProfile[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_research_jobs_id_tenant")
+  @@index([organizationId, workspaceId, createdAt(sort: Desc)], map: "idx_research_jobs_tenant_created")
+  @@index([organizationId, workspaceId, companyId, createdAt(sort: Desc)], map: "idx_research_jobs_tenant_company")
+  @@index([organizationId, workspaceId, status, createdAt(sort: Desc)], map: "idx_research_jobs_tenant_status")
+  @@index([requestedByUserId, createdAt(sort: Desc)], map: "idx_research_jobs_creator_created")
+  @@map("research_jobs")
+}
+
+model ResearchSource {
+  id                     String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId         String                  @map("organization_id") @db.Uuid
+  workspaceId            String                  @map("workspace_id") @db.Uuid
+  companyId              String                  @map("company_id") @db.Uuid
+  sourceType             ResearchSourceType      @map("source_type")
+  originalUrl            String                  @map("original_url") @db.Text
+  canonicalUrl           String                  @map("canonical_url") @db.Text
+  normalizedCanonicalUrl String                  @map("normalized_canonical_url") @db.VarChar(2048)
+  normalizedHost         String                  @map("normalized_host") @db.VarChar(255)
+  discoveryMethod        ResearchDiscoveryMethod @map("discovery_method")
+  firstDiscoveredAt      DateTime                @default(now()) @map("first_discovered_at") @db.Timestamptz(6)
+  lastFetchedAt          DateTime?               @map("last_fetched_at") @db.Timestamptz(6)
+  version                Int                     @default(1)
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt              DateTime?               @map("deleted_at") @db.Timestamptz(6)
+  organization           Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_sources_organization")
+  workspace              Workspace               @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_sources_workspace")
+  company                Company                 @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_sources_company")
+  snapshots              ResearchSnapshot[]
+  attempts               ResearchAttempt[]
+  errors                 ResearchError[]
+  evidence               ResearchEvidence[]
+  facts                  ResearchFact[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_research_sources_id_tenant")
+  @@index([organizationId, workspaceId, companyId, sourceType, deletedAt], map: "idx_research_sources_tenant_company_type")
+  @@index([organizationId, workspaceId, normalizedHost, deletedAt], map: "idx_research_sources_tenant_host")
+  @@map("research_sources")
+}
+
+model ResearchAttempt {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                @map("organization_id") @db.Uuid
+  workspaceId    String                @map("workspace_id") @db.Uuid
+  researchJobId  String                @map("research_job_id") @db.Uuid
+  sourceId       String?               @map("source_id") @db.Uuid
+  requestedUrl   String                @map("requested_url") @db.Text
+  attemptNumber  Int                   @map("attempt_number")
+  fetchMethod    ResearchFetchMethod   @map("fetch_method")
+  status         ResearchAttemptStatus @default(running)
+  httpStatus     Int?                  @map("http_status")
+  retryable      Boolean               @default(false)
+  startedAt      DateTime              @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt     DateTime?             @map("finished_at") @db.Timestamptz(6)
+  durationMs     Int?                  @map("duration_ms")
+  version        Int                   @default(1)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_attempts_organization")
+  workspace      Workspace             @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_attempts_workspace")
+  researchJob    ResearchJob           @relation(fields: [researchJobId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_attempts_job")
+  source         ResearchSource?       @relation(fields: [sourceId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_attempts_source")
+  snapshots      ResearchSnapshot[]
+  errors         ResearchError[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_research_attempts_id_tenant")
+  @@unique([researchJobId, sourceId, fetchMethod, attemptNumber], map: "uq_research_attempts_job_source_method_number")
+  @@index([organizationId, workspaceId, researchJobId, createdAt], map: "idx_research_attempts_tenant_job")
+  @@map("research_attempts")
+}
+
+model ResearchSnapshot {
+  id                    String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId        String              @map("organization_id") @db.Uuid
+  workspaceId           String              @map("workspace_id") @db.Uuid
+  researchJobId         String              @map("research_job_id") @db.Uuid
+  sourceId              String              @map("source_id") @db.Uuid
+  attemptId             String              @map("attempt_id") @db.Uuid
+  duplicateOfSnapshotId String?             @map("duplicate_of_snapshot_id") @db.Uuid
+  originalUrl           String              @map("original_url") @db.Text
+  canonicalUrl          String              @map("canonical_url") @db.Text
+  fetchMethod           ResearchFetchMethod @map("fetch_method")
+  httpStatus            Int                 @map("http_status")
+  redirectChain         Json                @default("[]") @map("redirect_chain")
+  responseHeaders       Json                @default("{}") @map("response_headers")
+  contentType           String              @map("content_type") @db.VarChar(255)
+  contentHash           String              @map("content_hash") @db.Char(64)
+  rawStorageKey         String              @map("raw_storage_key") @db.VarChar(255)
+  rawContentEncoding    String              @default("gzip") @map("raw_content_encoding") @db.VarChar(32)
+  rawByteLength         Int                 @map("raw_byte_length")
+  storedByteLength      Int                 @map("stored_byte_length")
+  extractedMarkdown     String              @map("extracted_markdown") @db.Text
+  language              String?             @db.VarChar(35)
+  characterEncoding     String?             @map("character_encoding") @db.VarChar(50)
+  fetchDurationMs       Int                 @map("fetch_duration_ms")
+  qualityScore          Float               @map("quality_score")
+  extractionVersion     String              @map("extraction_version") @db.VarChar(50)
+  fetchedAt             DateTime            @map("fetched_at") @db.Timestamptz(6)
+  version               Int                 @default(1)
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization          Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_snapshots_organization")
+  workspace             Workspace           @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_snapshots_workspace")
+  researchJob           ResearchJob         @relation(fields: [researchJobId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_snapshots_job")
+  source                ResearchSource      @relation(fields: [sourceId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_snapshots_source")
+  attempt               ResearchAttempt     @relation(fields: [attemptId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_snapshots_attempt")
+  duplicateOf           ResearchSnapshot?   @relation("DuplicateSnapshots", fields: [duplicateOfSnapshotId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_snapshots_duplicate")
+  duplicates            ResearchSnapshot[]  @relation("DuplicateSnapshots")
+  metadata              SourceMetadata?
+  evidence              ResearchEvidence[]
+  facts                 ResearchFact[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_research_snapshots_id_tenant")
+  @@index([organizationId, workspaceId, sourceId, fetchedAt(sort: Desc)], map: "idx_research_snapshots_tenant_source")
+  @@index([organizationId, workspaceId, researchJobId, fetchedAt], map: "idx_research_snapshots_tenant_job")
+  @@index([organizationId, workspaceId, contentHash], map: "idx_research_snapshots_tenant_hash")
+  @@map("research_snapshots")
+}
+
+model SourceMetadata {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  workspaceId    String           @map("workspace_id") @db.Uuid
+  snapshotId     String           @unique(map: "uq_source_metadata_snapshot") @map("snapshot_id") @db.Uuid
+  title          String?          @db.Text
+  description    String?          @db.Text
+  author         String?          @db.Text
+  canonicalUrl   String?          @map("canonical_url") @db.Text
+  publishedAt    DateTime?        @map("published_at") @db.Timestamptz(6)
+  modifiedAt     DateTime?        @map("modified_at") @db.Timestamptz(6)
+  robots         String[]         @default([])
+  headings       Json             @default("[]")
+  navigation     Json             @default("[]")
+  internalLinks  Json             @default("[]") @map("internal_links")
+  socialLinks    Json             @default("[]") @map("social_links")
+  images         Json             @default("[]")
+  openGraph      Json             @default("{}") @map("open_graph")
+  jsonLd         Json             @default("[]") @map("json_ld")
+  microdata      Json             @default("[]")
+  version        Int              @default(1)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_source_metadata_organization")
+  workspace      Workspace        @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_source_metadata_workspace")
+  snapshot       ResearchSnapshot @relation(fields: [snapshotId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_source_metadata_snapshot")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_source_metadata_id_tenant")
+  @@unique([snapshotId, organizationId, workspaceId], map: "uq_source_metadata_snapshot_tenant")
+  @@index([organizationId, workspaceId, createdAt], map: "idx_source_metadata_tenant_created")
+  @@map("source_metadata")
+}
+
+model ResearchFact {
+  id               String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String                   @map("organization_id") @db.Uuid
+  workspaceId      String                   @map("workspace_id") @db.Uuid
+  companyId        String                   @map("company_id") @db.Uuid
+  researchJobId    String                   @map("research_job_id") @db.Uuid
+  profileId        String                   @map("profile_id") @db.Uuid
+  sourceId         String                   @map("source_id") @db.Uuid
+  snapshotId       String                   @map("snapshot_id") @db.Uuid
+  factType         ResearchFactType         @map("fact_type")
+  value            Json
+  displayValue     String                   @map("display_value") @db.Text
+  extractionMethod ResearchExtractionMethod @map("extraction_method")
+  confidence       Float
+  observedAt       DateTime                 @map("observed_at") @db.Timestamptz(6)
+  fingerprint      String                   @db.Char(64)
+  version          Int                      @default(1)
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization     Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_facts_organization")
+  workspace        Workspace                @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_facts_workspace")
+  company          Company                  @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_facts_company")
+  researchJob      ResearchJob              @relation(fields: [researchJobId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_facts_job")
+  profile          ResearchProfile          @relation(fields: [profileId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_facts_profile")
+  source           ResearchSource           @relation(fields: [sourceId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_facts_source")
+  snapshot         ResearchSnapshot         @relation(fields: [snapshotId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_facts_snapshot")
+  evidence         ResearchEvidence[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_research_facts_id_tenant")
+  @@unique([researchJobId, fingerprint], map: "uq_research_facts_job_fingerprint")
+  @@index([organizationId, workspaceId, companyId, factType, createdAt(sort: Desc)], map: "idx_research_facts_tenant_company_type")
+  @@index([organizationId, workspaceId, snapshotId], map: "idx_research_facts_tenant_snapshot")
+  @@map("research_facts")
+}
+
+model ResearchEvidence {
+  id               String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String                   @map("organization_id") @db.Uuid
+  workspaceId      String                   @map("workspace_id") @db.Uuid
+  factId           String                   @map("fact_id") @db.Uuid
+  sourceId         String                   @map("source_id") @db.Uuid
+  snapshotId       String                   @map("snapshot_id") @db.Uuid
+  evidenceType     ResearchEvidenceType     @map("evidence_type")
+  sourceUrl        String                   @map("source_url") @db.Text
+  excerpt          String                   @db.Text
+  locator          Json                     @default("{}")
+  extractionMethod ResearchExtractionMethod @map("extraction_method")
+  confidence       Float
+  observedAt       DateTime                 @map("observed_at") @db.Timestamptz(6)
+  fingerprint      String                   @db.Char(64)
+  version          Int                      @default(1)
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization     Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_evidence_organization")
+  workspace        Workspace                @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_evidence_workspace")
+  fact             ResearchFact             @relation(fields: [factId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_evidence_fact")
+  source           ResearchSource           @relation(fields: [sourceId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_evidence_source")
+  snapshot         ResearchSnapshot         @relation(fields: [snapshotId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_evidence_snapshot")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_research_evidence_id_tenant")
+  @@unique([factId, fingerprint], map: "uq_research_evidence_fact_fingerprint")
+  @@index([organizationId, workspaceId, snapshotId, createdAt], map: "idx_research_evidence_tenant_snapshot")
+  @@map("research_evidence")
+}
+
+model ResearchProfile {
+  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String                @map("organization_id") @db.Uuid
+  workspaceId       String                @map("workspace_id") @db.Uuid
+  companyId         String                @map("company_id") @db.Uuid
+  lastResearchJobId String?               @map("last_research_job_id") @db.Uuid
+  status            ResearchProfileStatus @default(empty)
+  factCount         Int                   @default(0) @map("fact_count")
+  sourceCount       Int                   @default(0) @map("source_count")
+  lastResearchedAt  DateTime?             @map("last_researched_at") @db.Timestamptz(6)
+  version           Int                   @default(1)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  organization      Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_profiles_organization")
+  workspace         Workspace             @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_profiles_workspace")
+  company           Company               @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_profiles_company")
+  lastResearchJob   ResearchJob?          @relation(fields: [lastResearchJobId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_profiles_last_job")
+  facts             ResearchFact[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_research_profiles_id_tenant")
+  @@index([organizationId, workspaceId, companyId, deletedAt], map: "idx_research_profiles_tenant_company")
+  @@map("research_profiles")
+}
+
+model ResearchError {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  workspaceId    String             @map("workspace_id") @db.Uuid
+  researchJobId  String             @map("research_job_id") @db.Uuid
+  sourceId       String?            @map("source_id") @db.Uuid
+  attemptId      String?            @map("attempt_id") @db.Uuid
+  stage          ResearchErrorStage
+  code           String             @db.VarChar(100)
+  message        String             @db.Text
+  requestedUrl   String?            @map("requested_url") @db.Text
+  retryable      Boolean            @default(false)
+  details        Json               @default("{}")
+  occurredAt     DateTime           @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  version        Int                @default(1)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_errors_organization")
+  workspace      Workspace          @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_errors_workspace")
+  researchJob    ResearchJob        @relation(fields: [researchJobId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_errors_job")
+  source         ResearchSource?    @relation(fields: [sourceId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_errors_source")
+  attempt        ResearchAttempt?   @relation(fields: [attemptId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_errors_attempt")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_research_errors_id_tenant")
+  @@index([organizationId, workspaceId, researchJobId, occurredAt], map: "idx_research_errors_tenant_job")
+  @@index([organizationId, workspaceId, code, occurredAt], map: "idx_research_errors_tenant_code")
+  @@map("research_errors")
 }

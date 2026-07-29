@@ -16,6 +16,7 @@ export interface ApplicationDependencies {
   readonly authenticationRouter?: Router;
   readonly leadsRouter?: Router;
   readonly logger?: Logger;
+  readonly researchRouter?: Router;
 }
 
 export const buildApplication = (
@@ -58,6 +59,9 @@ export const buildApplication = (
   }
   if (dependencies.leadsRouter !== undefined) {
     application.use("/api/v1", dependencies.leadsRouter);
+  }
+  if (dependencies.researchRouter !== undefined) {
+    application.use("/api/v1", dependencies.researchRouter);
   }
 
   application.use(notFoundHandler);

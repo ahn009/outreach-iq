@@ -9,6 +9,7 @@ import { environment } from "./config/environment.js";
 import { logger } from "./config/logger.js";
 import { composeAuthenticationModule } from "./modules/authentication/authentication.module.js";
 import { createLeadsModule } from "./modules/leads/leads.module.js";
+import { createResearchModule } from "./modules/research/research.module.js";
 
 const databaseClient = getDatabaseClient();
 await connectDatabase(databaseClient);
@@ -17,6 +18,7 @@ const authentication = composeAuthenticationModule(databaseClient);
 const application = buildApplication({
   authenticationRouter: authentication.router,
   leadsRouter: createLeadsModule(databaseClient, authentication),
+  researchRouter: createResearchModule(databaseClient, authentication),
 });
 
 const server = application.listen(

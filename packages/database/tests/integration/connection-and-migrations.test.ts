@@ -46,6 +46,9 @@ describe("database connection and migrations", () => {
     expect(migrations.map((migration) => migration.migrationName)).toContain(
       "20260725221842_database_foundation",
     );
+    expect(migrations.map((migration) => migration.migrationName)).toContain(
+      "20260729111934_research_infrastructure",
+    );
   });
 
   it("enables pgvector through the migration", async () => {

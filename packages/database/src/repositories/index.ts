@@ -20,6 +20,8 @@ export type {
 export { createFoundationRepositories } from "./prisma/factory.js";
 export { createIdentityRepositories } from "./prisma/identity-factory.js";
 export { createLeadRepositories } from "./prisma/lead-factory.js";
+export { createResearchRepositories } from "./prisma/research-factory.js";
+export type * from "./research-contracts.js";
 export type {
   CompanyRepository,
   ContactRepository,

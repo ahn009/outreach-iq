@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ContactRound,
   History,
+  FlaskConical,
   ListFilter,
   Menu,
   Tags,
@@ -25,6 +26,7 @@ const navigation = [
   { href: "/tags", icon: Tags, label: "Tags & fields" },
   { href: "/imports/new", icon: Upload, label: "Import leads" },
   { href: "/imports", icon: History, label: "Import history" },
+  { href: "/research", icon: FlaskConical, label: "Research" },
 ] as const;
 
 export const AppShell = ({

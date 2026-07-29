@@ -6,6 +6,11 @@ import {
   createSessionSchema,
   createSettingSchema,
   createUserSchema,
+  researchEvidenceSchema,
+  researchJobSchema,
+  researchSnapshotSchema,
+  researchSourceSchema,
+  sourceMetadataSchema,
 } from "../../src/domain/index.js";
 
 describe("database domain schemas", () => {
@@ -76,5 +81,132 @@ describe("database domain schemas", () => {
         userId: "f419dd79-156a-4b9d-b230-ef86e012db85",
       }),
     ).toThrow();
+  });
+
+  it("validates immutable, tenant-owned research lineage", () => {
+    const id = "d5b235dc-baf9-4c7f-917d-ebca20fb5776";
+    const otherId = "f419dd79-156a-4b9d-b230-ef86e012db85";
+    const now = new Date();
+    expect(
+      researchJobSchema.parse({
+        companyId: id,
+        correlationId: id,
+        createdAt: now,
+        deletedAt: null,
+        errorsCount: 0,
+        factsCreated: 0,
+        finishedAt: null,
+        id,
+        maxSources: 8,
+        organizationId: id,
+        requestedByUserId: null,
+        rootUrl: "https://example.com",
+        snapshotsCreated: 0,
+        sourcesDiscovered: 0,
+        sourcesProcessed: 0,
+        startedAt: null,
+        status: "pending",
+        updatedAt: now,
+        version: 1,
+        workspaceId: id,
+      }),
+    ).toMatchObject({ status: "pending" });
+    expect(
+      researchSourceSchema.parse({
+        canonicalUrl: "https://example.com/",
+        companyId: id,
+        createdAt: now,
+        deletedAt: null,
+        discoveryMethod: "seed",
+        firstDiscoveredAt: now,
+        id,
+        lastFetchedAt: null,
+        normalizedCanonicalUrl: "https://example.com/",
+        normalizedHost: "example.com",
+        organizationId: id,
+        originalUrl: "https://example.com/",
+        sourceType: "website",
+        updatedAt: now,
+        version: 1,
+        workspaceId: id,
+      }),
+    ).toMatchObject({ sourceType: "website" });
+    expect(
+      researchSnapshotSchema.parse({
+        attemptId: otherId,
+        canonicalUrl: "https://example.com/",
+        characterEncoding: "utf-8",
+        contentHash: "a".repeat(64),
+        contentType: "text/html",
+        createdAt: now,
+        duplicateOfSnapshotId: null,
+        extractedMarkdown: "# Example",
+        extractionVersion: "html-v1",
+        fetchDurationMs: 10,
+        fetchedAt: now,
+        fetchMethod: "http",
+        httpStatus: 200,
+        id,
+        language: "en",
+        organizationId: id,
+        originalUrl: "https://example.com/",
+        qualityScore: 0.9,
+        rawByteLength: 10,
+        rawContentEncoding: "gzip",
+        rawStorageKey: "safe-key",
+        redirectChain: [],
+        researchJobId: otherId,
+        responseHeaders: {},
+        sourceId: otherId,
+        storedByteLength: 8,
+        version: 1,
+        workspaceId: id,
+      }),
+    ).toMatchObject({ version: 1 });
+    expect(
+      sourceMetadataSchema.parse({
+        author: null,
+        canonicalUrl: null,
+        createdAt: now,
+        description: null,
+        headings: [],
+        id,
+        images: [],
+        internalLinks: [],
+        jsonLd: [],
+        microdata: [],
+        modifiedAt: null,
+        navigation: [],
+        openGraph: {},
+        organizationId: id,
+        publishedAt: null,
+        robots: [],
+        snapshotId: otherId,
+        socialLinks: [],
+        title: "Example",
+        version: 1,
+        workspaceId: id,
+      }),
+    ).toMatchObject({ title: "Example" });
+    expect(
+      researchEvidenceSchema.parse({
+        confidence: 0.9,
+        createdAt: now,
+        evidenceType: "metadata",
+        excerpt: "Example",
+        extractionMethod: "html_metadata",
+        factId: otherId,
+        fingerprint: "b".repeat(64),
+        id,
+        locator: { selector: "title" },
+        observedAt: now,
+        organizationId: id,
+        snapshotId: otherId,
+        sourceId: otherId,
+        sourceUrl: "https://example.com/",
+        version: 1,
+        workspaceId: id,
+      }),
+    ).toMatchObject({ confidence: 0.9 });
   });
 });

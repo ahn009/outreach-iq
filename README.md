@@ -7,7 +7,9 @@ The implemented foundation provides the monorepo, frontend and API runtimes,
 shared package boundaries, PostgreSQL 16 persistence, pgvector, strict quality
 tooling, CI, Better Auth credentials, database sessions, RBAC,
 organization/workspace tenant context, and the tenant-safe lead management and
-import foundation.
+import foundation. Phase 6 adds an HTTP-first public research pipeline with
+immutable snapshots, source attribution, evidence confidence, robots
+enforcement, and an isolated Playwright fallback.
 The web runtime uses the current stable Next.js 16 because the PDF's Next.js 15
 line currently resolves to dependencies with high-severity security advisories.
 
@@ -75,6 +77,14 @@ The web app runs at `http://localhost:3000`; the API runs at
 | `AUTH_NOTIFICATION_*`         | Dev         | Development verification/reset artifact storage  |
 | `LEAD_IMPORT_MAX_FILE_BYTES`  | No          | Maximum CSV/XLSX multipart file size             |
 | `GOOGLE_SHEETS_ACCESS_TOKEN`  | Dev         | Optional read-only development access token      |
+| `RESEARCH_HTTP_TIMEOUT_MS`    | No          | Per-request HTTP research timeout                |
+| `RESEARCH_BROWSER_TIMEOUT_MS` | No          | Optional browser fallback navigation timeout     |
+| `RESEARCH_MAX_REDIRECTS`      | No          | Maximum manually validated redirects             |
+| `RESEARCH_MAX_RESPONSE_BYTES` | No          | Maximum decompressed research response bytes     |
+| `RESEARCH_RATE_LIMIT_*`       | No          | Per-user research job request window and limit   |
+| `RESEARCH_STORAGE_DIRECTORY`  | Runtime     | Private root for gzip snapshot blobs             |
+| `RESEARCH_USER_AGENT`         | Yes         | Declared crawler user agent for HTTP and robots  |
+| `PLAYWRIGHT_EXECUTABLE_PATH`  | No          | Enables browser fallback when configured         |
 | `POSTGRES_USER`               | Local infra | Local PostgreSQL user                            |
 | `POSTGRES_IMAGE`              | Local infra | Pinned PostgreSQL and pgvector image             |
 | `POSTGRES_PASSWORD`           | Local infra | Local PostgreSQL password                        |
@@ -111,6 +121,9 @@ Lead management endpoints for companies, contacts, tags, lists, notes, custom
 fields, mappings, and imports are mounted directly below `/api/v1`. See the
 [lead management guide](docs/leads/README.md#api).
 
+Research jobs, profiles, snapshots, sources, and evidence are mounted under
+`/api/v1/research`. See the [research infrastructure guide](docs/research/README.md).
+
 Unknown routes return:
 
 ```json
@@ -130,6 +143,7 @@ Unknown routes return:
 - [Phase 3 database foundation](docs/database/README.md)
 - [Phase 4 authentication and tenancy](docs/authentication/README.md)
 - [Phase 5 lead management and imports](docs/leads/README.md)
+- [Phase 6 research infrastructure](docs/research/README.md)
 - [Technical specification](documentation-for-outreach-iq.pdf)
 
 ## Phase status
@@ -139,4 +153,5 @@ Unknown routes return:
 - [x] Phase 3: Database foundation
 - [x] Phase 4: Authentication
 - [x] Phase 5: Lead management foundation
+- [x] Phase 6: Research infrastructure
 - [ ] Remaining product modules
