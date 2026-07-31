@@ -1,0 +1,54 @@
+{
+  "run_id": "outreach-iq_09d2",
+  "run_name": "outreach-iq_09d2",
+  "start_time": "2026-07-31T09:31:49.460843+00:00",
+  "end_time": "2026-07-31T09:33:21.453593+00:00",
+  "status": "stopped",
+  "auth_mode": "api_key",
+  "targets_info": [
+    {
+      "type": "local_code",
+      "details": {
+        "target_path": "/home/ahsan2411/projects/outreach-iq",
+        "mount": true,
+        "workspace_subdir": "outreach-iq"
+      },
+      "original": "/home/ahsan2411/projects/outreach-iq"
+    }
+  ],
+  "llm_usage": {
+    "requests": 0,
+    "input_tokens": 0,
+    "input_tokens_details": [
+      {
+        "cached_tokens": 0
+      }
+    ],
+    "output_tokens": 0,
+    "output_tokens_details": [
+      {
+        "reasoning_tokens": 0
+      }
+    ],
+    "total_tokens": 0,
+    "request_usage_entries": [],
+    "cost": 0.0,
+    "agents": []
+  },
+  "scan_mode": "deep",
+  "instruction": "",
+  "non_interactive": false,
+  "local_sources": [
+    {
+      "source_path": "/home/ahsan2411/projects/outreach-iq",
+      "workspace_subdir": "outreach-iq",
+      "mount": true
+    }
+  ],
+  "diff_scope": {
+    "active": false,
+    "mode": "auto"
+  },
+  "scope_mode": "auto",
+  "diff_base": null
+}
