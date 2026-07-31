@@ -22,6 +22,12 @@ export { createIdentityRepositories } from "./prisma/identity-factory.js";
 export { createLeadRepositories } from "./prisma/lead-factory.js";
 export { createResearchRepositories } from "./prisma/research-factory.js";
 export type * from "./research-contracts.js";
+export { createAiRepositories } from "./prisma/ai-factory.js";
+export type * from "./ai-contracts.js";
+export { createEmailDraftRepositories } from "./prisma/email-draft-factory.js";
+export type * from "./email-draft-contracts.js";
+export { createDeliveryRepositories } from "./prisma/delivery-factory.js";
+export type * from "./delivery-contracts.js";
 export type {
   CompanyRepository,
   ContactRepository,

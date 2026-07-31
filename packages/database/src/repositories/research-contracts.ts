@@ -220,6 +220,10 @@ export interface ResearchRecordRepository {
     scope: ResearchTenantScope,
     id: string,
   ): Promise<ResearchEvidence | null>;
+  findFactById(
+    scope: ResearchTenantScope,
+    id: string,
+  ): Promise<ResearchFact | null>;
   createError(input: CreateResearchErrorInput): Promise<ResearchError>;
   listAttemptsByJob(
     scope: ResearchTenantScope,

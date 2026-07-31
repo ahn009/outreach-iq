@@ -9,6 +9,7 @@ import {
 import { ZodError } from "zod";
 
 import { ApplicationError } from "../errors/application-error.js";
+import { AiRuntimeError } from "../../modules/ai/ai.errors.js";
 
 export const errorHandler: ErrorRequestHandler = (
   error: unknown,
@@ -26,6 +27,26 @@ export const errorHandler: ErrorRequestHandler = (
     };
 
     response.status(error.statusCode).json(body);
+    return;
+  }
+
+  if (error instanceof AiRuntimeError) {
+    const statusByKind = {
+      cancelled: 409,
+      configuration: 503,
+      provider: 502,
+      rate_limit: 429,
+      refusal: 422,
+      timeout: 504,
+      validation: 422,
+    } as const;
+    const body: ErrorResponse = {
+      error: {
+        code: error.code,
+        message: error.message,
+      },
+    };
+    response.status(statusByKind[error.kind]).json(body);
     return;
   }
 

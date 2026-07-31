@@ -13,7 +13,9 @@ import { errorHandler } from "./shared/http/error-handler.js";
 import { notFoundHandler } from "./shared/http/not-found-handler.js";
 
 export interface ApplicationDependencies {
+  readonly aiRouter?: Router;
   readonly authenticationRouter?: Router;
+  readonly deliveryRouter?: Router;
   readonly leadsRouter?: Router;
   readonly logger?: Logger;
   readonly researchRouter?: Router;
@@ -54,8 +56,14 @@ export const buildApplication = (
   application.use(express.json({ limit: "1mb" }));
 
   application.use("/api/v1", createHealthRouter());
+  if (dependencies.aiRouter !== undefined) {
+    application.use("/api/v1", dependencies.aiRouter);
+  }
   if (dependencies.authenticationRouter !== undefined) {
     application.use("/api/v1/auth", dependencies.authenticationRouter);
+  }
+  if (dependencies.deliveryRouter !== undefined) {
+    application.use("/api/v1", dependencies.deliveryRouter);
   }
   if (dependencies.leadsRouter !== undefined) {
     application.use("/api/v1", dependencies.leadsRouter);

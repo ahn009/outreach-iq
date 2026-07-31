@@ -6,6 +6,9 @@ import {
   createSessionSchema,
   createSettingSchema,
   createUserSchema,
+  aiArtifactReviewSchema,
+  emailDraftSchema,
+  emailDraftVersionSchema,
   researchEvidenceSchema,
   researchJobSchema,
   researchSnapshotSchema,
@@ -208,5 +211,59 @@ describe("database domain schemas", () => {
         workspaceId: id,
       }),
     ).toMatchObject({ confidence: 0.9 });
+  });
+
+  it("validates draft lifecycle projections and immutable accounting", () => {
+    const id = "d5b235dc-baf9-4c7f-917d-ebca20fb5776";
+    const otherId = "f419dd79-156a-4b9d-b230-ef86e012db85";
+    const now = new Date();
+    expect(
+      emailDraftSchema.parse({
+        companyId: otherId,
+        contactId: otherId,
+        createdAt: now,
+        createdByUserId: null,
+        currentVersionNumber: 1,
+        id,
+        organizationId: id,
+        status: "in_review",
+        strategyArtifactId: otherId,
+        updatedAt: now,
+        version: 2,
+        workspaceId: id,
+      }),
+    ).toMatchObject({ currentVersionNumber: 1, status: "in_review" });
+    expect(() =>
+      emailDraftVersionSchema.parse({
+        cachedInputTokens: 0,
+        completionTokens: 10,
+        createdAt: now,
+        draftId: otherId,
+        estimatedCost: -1,
+        id,
+        organizationId: id,
+        promptTokens: 10,
+        reasoningTokens: 0,
+        selectedCtaRank: 1,
+        selectedOpeningRank: 1,
+        selectedSubjectRank: 1,
+        totalLatencyMs: 10,
+        totalTokens: 20,
+        versionNumber: 1,
+        workspaceId: id,
+      }),
+    ).toThrow();
+    expect(
+      aiArtifactReviewSchema.parse({
+        artifactId: otherId,
+        createdAt: now,
+        decision: "approved",
+        id,
+        notes: null,
+        organizationId: id,
+        reviewerUserId: null,
+        workspaceId: id,
+      }),
+    ).toMatchObject({ decision: "approved" });
   });
 });

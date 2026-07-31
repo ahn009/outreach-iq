@@ -305,8 +305,18 @@ separate migration and restricted runtime roles are deployed. See the
   rules above these repositories.
 - Phase 5 added company, contact, taxonomy, custom-field, note, mapping,
   duplicate-rule, and import records through an independent migration.
-- Campaign, research, evidence, AI claim, queue outbox, email, and analytics
-  tables will live in their owning modules and arrive through later migrations.
+- Phase 6 added immutable research snapshots, facts, evidence, and provenance.
+- Phases 7 and 8 added AI execution telemetry, immutable prompt versions,
+  model routes, and append-only intelligence artifacts with normalized evidence
+  and dependency lineage.
+- Phase 10 added encrypted sender identities, compliance profiles,
+  suppressions, immutable delivery messages/events/attempts, a transactional
+  outbox, webhook inbox, and single-use OAuth state. Composite foreign keys,
+  transition validation, and append-only triggers preserve tenant ownership
+  and history. See the
+  [outbound delivery guide](../outbound-delivery/README.md).
+- Campaign, analytics, and reply-intelligence tables will live in their owning
+  modules and arrive through later migrations.
 - Embedding tables will use pgvector while preserving the source-to-fact-to-
   claim evidence chain documented in the Phase 2 readiness decisions.
 - If modules are later extracted into services, repository contracts and

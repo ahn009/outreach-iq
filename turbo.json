@@ -23,7 +23,8 @@
         "DATABASE_CONNECT_TIMEOUT_MS",
         "DATABASE_IDLE_TIMEOUT_MS",
         "DATABASE_POOL_MAX",
-        "TEST_DATABASE_URL"
+        "TEST_DATABASE_URL",
+        "TEST_REDIS_URL"
       ],
       "outputs": ["coverage-integration/**"]
     },

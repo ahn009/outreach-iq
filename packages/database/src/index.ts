@@ -27,6 +27,26 @@ export {
   type ResearchTransactionWork,
   type ResearchUnitOfWork,
 } from "./client/research-unit-of-work.js";
+export {
+  PrismaAiUnitOfWork,
+  type AiTransactionOptions,
+  type AiTransactionWork,
+  type AiUnitOfWork,
+} from "./client/ai-unit-of-work.js";
+export {
+  PrismaEmailDraftUnitOfWork,
+  type EmailDraftTransactionOptions,
+  type EmailDraftTransactionRepositories,
+  type EmailDraftTransactionWork,
+  type EmailDraftUnitOfWork,
+} from "./client/email-draft-unit-of-work.js";
+export {
+  PrismaDeliveryUnitOfWork,
+  type DeliveryTransactionOptions,
+  type DeliveryTransactionRepositories,
+  type DeliveryTransactionWork,
+  type DeliveryUnitOfWork,
+} from "./client/delivery-unit-of-work.js";
 export * from "./domain/index.js";
 export { OptimisticConcurrencyError } from "./errors/optimistic-concurrency.js";
 export { RecordNotFoundError } from "./errors/record-not-found.js";

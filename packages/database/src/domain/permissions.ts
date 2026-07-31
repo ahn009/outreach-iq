@@ -16,6 +16,16 @@ export const permissions = [
   "custom_fields.manage",
   "research.read",
   "research.manage",
+  "ai.read",
+  "ai.execute",
+  "ai.manage",
+  "email_drafts.read",
+  "email_drafts.generate",
+  "email_drafts.review",
+  "deliveries.read",
+  "deliveries.send",
+  "deliveries.manage",
+  "delivery_settings.manage",
 ] as const;
 
 export type Permission = (typeof permissions)[number];
@@ -61,6 +71,14 @@ export const systemRoleTemplates: readonly SystemRoleTemplate[] = [
       "custom_fields.manage",
       "research.read",
       "research.manage",
+      "ai.read",
+      "ai.execute",
+      "email_drafts.read",
+      "email_drafts.generate",
+      "email_drafts.review",
+      "deliveries.read",
+      "deliveries.send",
+      "deliveries.manage",
     ],
   },
   {
@@ -74,6 +92,9 @@ export const systemRoleTemplates: readonly SystemRoleTemplate[] = [
       "settings.read",
       "leads.read",
       "research.read",
+      "ai.read",
+      "email_drafts.read",
+      "deliveries.read",
     ],
   },
 ];

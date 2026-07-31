@@ -315,6 +315,16 @@ export class PrismaResearchRecordRepository implements ResearchRecordRepository 
     return evidence === null ? null : parseEvidence(evidence);
   }
 
+  public async findFactById(
+    scope: ResearchTenantScope,
+    id: string,
+  ): Promise<ResearchFact | null> {
+    const fact = await this.client.researchFact.findFirst({
+      where: { ...scope, id },
+    });
+    return fact === null ? null : parseFact(fact);
+  }
+
   public async createError(
     input: CreateResearchErrorInput,
   ): Promise<ResearchError> {

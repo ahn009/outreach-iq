@@ -6,6 +6,11 @@ import {
   ContactRound,
   History,
   FlaskConical,
+  Bot,
+  BrainCircuit,
+  MailCheck,
+  Send,
+  Settings2,
   ListFilter,
   Menu,
   Tags,
@@ -27,6 +32,19 @@ const navigation = [
   { href: "/imports/new", icon: Upload, label: "Import leads" },
   { href: "/imports", icon: History, label: "Import history" },
   { href: "/research", icon: FlaskConical, label: "Research" },
+  { href: "/ai", icon: Bot, label: "AI operations" },
+  {
+    href: "/ai/intelligence",
+    icon: BrainCircuit,
+    label: "Business intelligence",
+  },
+  { href: "/email-drafts", icon: MailCheck, label: "Email drafts" },
+  { href: "/deliveries", icon: Send, label: "Delivery queue" },
+  {
+    href: "/sender-identities",
+    icon: Settings2,
+    label: "Delivery settings",
+  },
 ] as const;
 
 export const AppShell = ({
@@ -52,7 +70,12 @@ export const AppShell = ({
         {navigation.map(({ href, icon: Icon, label }) => {
           const active =
             pathname === href ||
-            (href !== "/imports" && pathname.startsWith(`${href}/`));
+            (href === "/ai" &&
+              pathname.startsWith("/ai/") &&
+              !pathname.startsWith("/ai/intelligence")) ||
+            (href !== "/imports" &&
+              href !== "/ai" &&
+              pathname.startsWith(`${href}/`));
           return (
             <Link
               className={cn(

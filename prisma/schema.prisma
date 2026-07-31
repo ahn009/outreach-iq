@@ -223,63 +223,308 @@ enum ResearchProfileStatus {
   @@map("research_profile_status")
 }
 
+enum AiProvider {
+  openai
+  anthropic
+  gemini
+  openrouter
+  local
+
+  @@map("ai_provider")
+}
+
+enum AiReasoningEffort {
+  none
+  low
+  medium
+  high
+  xhigh
+  max
+
+  @@map("ai_reasoning_effort")
+}
+
+enum AiExecutionStatus {
+  pending
+  running
+  retrying
+  succeeded
+  succeeded_with_fallback
+  validation_failed
+  failed
+  cancelling
+  cancelled
+  timed_out
+
+  @@map("ai_execution_status")
+}
+
+enum AiExecutionEventType {
+  started
+  dependency_started
+  model_selected
+  provider_requested
+  provider_completed
+  retry_scheduled
+  validation_failed
+  cancellation_requested
+  cancelled
+  completed
+  failed
+
+  @@map("ai_execution_event_type")
+}
+
+enum AiApprovalStatus {
+  not_required
+  pending
+  approved
+  changes_requested
+  rejected
+
+  @@map("ai_approval_status")
+}
+
+enum AiArtifactType {
+  company_profile
+  pain_point_analysis
+  opportunity_detection
+  offer_matching
+  outreach_strategy
+  contact_persona
+  communication_style
+  email_plan
+  subject_lines
+  opening_lines
+  email_body
+  cta_options
+  fact_verification
+  deliverability_review
+  quality_review
+
+  @@map("ai_artifact_type")
+}
+
+enum AiArtifactReviewDecision {
+  approved
+  rejected
+
+  @@map("ai_artifact_review_decision")
+}
+
+enum EmailDraftStatus {
+  draft
+  in_review
+  approved
+  rejected
+  archived
+
+  @@map("email_draft_status")
+}
+
+enum EmailDraftArtifactRole {
+  plan
+  subject
+  opening
+  email
+  cta
+  verification
+  deliverability
+  quality
+
+  @@map("email_draft_artifact_role")
+}
+
+enum EmailDraftLifecycleAction {
+  generated
+  submitted_for_review
+  approved
+  rejected
+  regenerated
+  archived
+
+  @@map("email_draft_lifecycle_action")
+}
+
+enum EmailProvider {
+  gmail
+  smtp
+  microsoft_graph
+  amazon_ses
+  resend
+  sendgrid
+  mailgun
+
+  @@map("email_provider")
+}
+
+enum SenderIdentityStatus {
+  active
+  inactive
+  needs_reauthorization
+  suspended
+
+  @@map("sender_identity_status")
+}
+
+enum DeliveryStatus {
+  pending
+  queued
+  sending
+  sent
+  delivered
+  opened
+  clicked
+  deferred
+  bounced
+  complained
+  unsubscribed
+  failed
+  cancelled
+
+  @@map("delivery_status")
+}
+
+enum DeliveryScheduleMode {
+  immediate
+  scheduled
+  business_hours
+
+  @@map("delivery_schedule_mode")
+}
+
+enum DeliveryAttemptStatus {
+  started
+  succeeded
+  retryable_failure
+  permanent_failure
+  ambiguous
+
+  @@map("delivery_attempt_status")
+}
+
+enum DeliveryOutboxStatus {
+  pending
+  publishing
+  published
+  failed
+  dead_letter
+
+  @@map("delivery_outbox_status")
+}
+
+enum SuppressionReason {
+  manual
+  bounce
+  complaint
+  unsubscribe
+
+  @@map("suppression_reason")
+}
+
+enum DeliveryWebhookStatus {
+  received
+  processing
+  processed
+  ignored
+  failed
+
+  @@map("delivery_webhook_status")
+}
+
 model User {
-  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name              String        @db.VarChar(255)
-  email             String        @unique(map: "uq_users_email") @db.VarChar(320)
-  emailVerified     Boolean       @default(false) @map("email_verified")
-  image             String?       @db.Text
-  version           Int           @default(1)
-  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt         DateTime?     @map("deleted_at") @db.Timestamptz(6)
-  memberships       Membership[]
-  sessions          Session[]
-  accounts          Account[]
-  authoredAuditLogs AuditLog[]    @relation("AuditActor")
-  createdImportJobs ImportJob[]   @relation("ImportCreator")
-  leadNotes         LeadNote[]    @relation("LeadNoteAuthor")
-  researchJobs      ResearchJob[] @relation("ResearchJobCreator")
+  id                  String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                String                     @db.VarChar(255)
+  email               String                     @unique(map: "uq_users_email") @db.VarChar(320)
+  emailVerified       Boolean                    @default(false) @map("email_verified")
+  image               String?                    @db.Text
+  version             Int                        @default(1)
+  createdAt           DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?                  @map("deleted_at") @db.Timestamptz(6)
+  memberships         Membership[]
+  sessions            Session[]
+  accounts            Account[]
+  authoredAuditLogs   AuditLog[]                 @relation("AuditActor")
+  createdImportJobs   ImportJob[]                @relation("ImportCreator")
+  leadNotes           LeadNote[]                 @relation("LeadNoteAuthor")
+  researchJobs        ResearchJob[]              @relation("ResearchJobCreator")
+  aiPromptVersions    AiPromptVersion[]          @relation("AiPromptVersionCreator")
+  aiExecutions        AiExecution[]              @relation("AiExecutionRequester")
+  aiArtifactReviews   AiArtifactReview[]         @relation("AiArtifactReviewer")
+  createdEmailDrafts  EmailDraft[]               @relation("EmailDraftCreator")
+  emailDraftEvents    EmailDraftLifecycleEvent[] @relation("EmailDraftLifecycleActor")
+  senderIdentities    SenderIdentity[]           @relation("SenderIdentityCreator")
+  createdDeliveries   Delivery[]                 @relation("DeliveryCreator")
+  deliveryEvents      DeliveryEvent[]            @relation("DeliveryEventActor")
+  deliveryOAuthStates DeliveryOAuthState[]       @relation("DeliveryOAuthStateUser")
 
   @@index([deletedAt], map: "idx_users_deleted_at")
   @@map("users")
 }
 
 model Organization {
-  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name              String             @db.VarChar(255)
-  slug              String             @unique(map: "uq_organizations_slug") @db.VarChar(100)
-  logo              String?            @db.Text
-  plan              OrganizationPlan   @default(starter)
-  metadata          Json               @default("{}")
-  version           Int                @default(1)
-  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
-  workspaces        Workspace[]
-  roles             Role[]
-  memberships       Membership[]
-  sessions          Session[]
-  auditLogs         AuditLog[]
-  settings          Setting[]
-  companies         Company[]
-  contacts          Contact[]
-  tags              Tag[]
-  customFields      CustomField[]
-  leadLists         LeadList[]
-  leadNotes         LeadNote[]
-  importJobs        ImportJob[]
-  columnMappings    ColumnMapping[]
-  duplicateRuleSets DuplicateRuleSet[]
-  researchJobs      ResearchJob[]
-  researchSources   ResearchSource[]
-  researchSnapshots ResearchSnapshot[]
-  researchMetadata  SourceMetadata[]
-  researchEvidence  ResearchEvidence[]
-  researchFacts     ResearchFact[]
-  researchProfiles  ResearchProfile[]
-  researchAttempts  ResearchAttempt[]
-  researchErrors    ResearchError[]
+  id                  String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                String                      @db.VarChar(255)
+  slug                String                      @unique(map: "uq_organizations_slug") @db.VarChar(100)
+  logo                String?                     @db.Text
+  plan                OrganizationPlan            @default(starter)
+  metadata            Json                        @default("{}")
+  version             Int                         @default(1)
+  createdAt           DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?                   @map("deleted_at") @db.Timestamptz(6)
+  workspaces          Workspace[]
+  roles               Role[]
+  memberships         Membership[]
+  sessions            Session[]
+  auditLogs           AuditLog[]
+  settings            Setting[]
+  companies           Company[]
+  contacts            Contact[]
+  tags                Tag[]
+  customFields        CustomField[]
+  leadLists           LeadList[]
+  leadNotes           LeadNote[]
+  importJobs          ImportJob[]
+  columnMappings      ColumnMapping[]
+  duplicateRuleSets   DuplicateRuleSet[]
+  researchJobs        ResearchJob[]
+  researchSources     ResearchSource[]
+  researchSnapshots   ResearchSnapshot[]
+  researchMetadata    SourceMetadata[]
+  researchEvidence    ResearchEvidence[]
+  researchFacts       ResearchFact[]
+  researchProfiles    ResearchProfile[]
+  researchAttempts    ResearchAttempt[]
+  researchErrors      ResearchError[]
+  aiPrompts           AiPrompt[]
+  aiPromptVersions    AiPromptVersion[]
+  aiModelRoutes       AiModelRoute[]
+  aiExecutions        AiExecution[]
+  aiExecutionEvents   AiExecutionEvent[]
+  aiExecutionMemory   AiExecutionMemory[]
+  aiExecutionEvidence AiExecutionEvidence[]
+  aiArtifacts         AiArtifact[]
+  aiArtifactEvidence  AiArtifactEvidence[]
+  aiArtifactLinks     AiArtifactDependency[]
+  aiArtifactReviews   AiArtifactReview[]
+  emailDrafts         EmailDraft[]
+  emailDraftVersions  EmailDraftVersion[]
+  emailDraftArtifacts EmailDraftVersionArtifact[]
+  emailDraftEvidence  EmailDraftVersionEvidence[]
+  emailDraftPrompts   EmailDraftVersionPrompt[]
+  emailDraftEvents    EmailDraftLifecycleEvent[]
+  senderIdentities    SenderIdentity[]
+  complianceProfiles  DeliveryComplianceProfile[]
+  suppressions        WorkspaceSuppression[]
+  deliveries          Delivery[]
+  deliveryMessages    DeliveryMessage[]
+  deliveryEvents      DeliveryEvent[]
+  deliveryAttempts    DeliveryAttempt[]
+  deliveryOutbox      DeliveryOutboxEvent[]
+  deliveryWebhooks    DeliveryWebhookEvent[]
+  deliveryOAuthStates DeliveryOAuthState[]
 
   @@index([plan, deletedAt], map: "idx_organizations_plan_deleted")
   @@index([deletedAt], map: "idx_organizations_deleted_at")
@@ -287,38 +532,65 @@ model Organization {
 }
 
 model Workspace {
-  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId    String             @map("organization_id") @db.Uuid
-  name              String             @db.VarChar(255)
-  slug              String             @db.VarChar(100)
-  isDefault         Boolean            @default(false) @map("is_default")
-  metadata          Json               @default("{}")
-  version           Int                @default(1)
-  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
-  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_workspaces_organization")
-  activeSessions    Session[]
-  auditLogs         AuditLog[]
-  settings          Setting[]
-  companies         Company[]
-  contacts          Contact[]
-  tags              Tag[]
-  customFields      CustomField[]
-  leadLists         LeadList[]
-  leadNotes         LeadNote[]
-  importJobs        ImportJob[]
-  columnMappings    ColumnMapping[]
-  duplicateRuleSets DuplicateRuleSet[]
-  researchJobs      ResearchJob[]
-  researchSources   ResearchSource[]
-  researchSnapshots ResearchSnapshot[]
-  researchMetadata  SourceMetadata[]
-  researchEvidence  ResearchEvidence[]
-  researchFacts     ResearchFact[]
-  researchProfiles  ResearchProfile[]
-  researchAttempts  ResearchAttempt[]
-  researchErrors    ResearchError[]
+  id                  String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId      String                      @map("organization_id") @db.Uuid
+  name                String                      @db.VarChar(255)
+  slug                String                      @db.VarChar(100)
+  isDefault           Boolean                     @default(false) @map("is_default")
+  metadata            Json                        @default("{}")
+  version             Int                         @default(1)
+  createdAt           DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?                   @map("deleted_at") @db.Timestamptz(6)
+  organization        Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_workspaces_organization")
+  activeSessions      Session[]
+  auditLogs           AuditLog[]
+  settings            Setting[]
+  companies           Company[]
+  contacts            Contact[]
+  tags                Tag[]
+  customFields        CustomField[]
+  leadLists           LeadList[]
+  leadNotes           LeadNote[]
+  importJobs          ImportJob[]
+  columnMappings      ColumnMapping[]
+  duplicateRuleSets   DuplicateRuleSet[]
+  researchJobs        ResearchJob[]
+  researchSources     ResearchSource[]
+  researchSnapshots   ResearchSnapshot[]
+  researchMetadata    SourceMetadata[]
+  researchEvidence    ResearchEvidence[]
+  researchFacts       ResearchFact[]
+  researchProfiles    ResearchProfile[]
+  researchAttempts    ResearchAttempt[]
+  researchErrors      ResearchError[]
+  aiPrompts           AiPrompt[]
+  aiPromptVersions    AiPromptVersion[]
+  aiModelRoutes       AiModelRoute[]
+  aiExecutions        AiExecution[]
+  aiExecutionEvents   AiExecutionEvent[]
+  aiExecutionMemory   AiExecutionMemory[]
+  aiExecutionEvidence AiExecutionEvidence[]
+  aiArtifacts         AiArtifact[]
+  aiArtifactEvidence  AiArtifactEvidence[]
+  aiArtifactLinks     AiArtifactDependency[]
+  aiArtifactReviews   AiArtifactReview[]
+  emailDrafts         EmailDraft[]
+  emailDraftVersions  EmailDraftVersion[]
+  emailDraftArtifacts EmailDraftVersionArtifact[]
+  emailDraftEvidence  EmailDraftVersionEvidence[]
+  emailDraftPrompts   EmailDraftVersionPrompt[]
+  emailDraftEvents    EmailDraftLifecycleEvent[]
+  senderIdentities    SenderIdentity[]
+  complianceProfiles  DeliveryComplianceProfile[]
+  suppressions        WorkspaceSuppression[]
+  deliveries          Delivery[]
+  deliveryMessages    DeliveryMessage[]
+  deliveryEvents      DeliveryEvent[]
+  deliveryAttempts    DeliveryAttempt[]
+  deliveryOutbox      DeliveryOutboxEvent[]
+  deliveryWebhooks    DeliveryWebhookEvent[]
+  deliveryOAuthStates DeliveryOAuthState[]
 
   @@unique([organizationId, slug], map: "uq_workspaces_organization_slug")
   @@unique([id, organizationId], map: "uq_workspaces_id_organization")
@@ -518,6 +790,8 @@ model Company {
   researchSources       ResearchSource[]
   researchFacts         ResearchFact[]
   researchProfiles      ResearchProfile[]
+  aiArtifacts           AiArtifact[]
+  emailDrafts           EmailDraft[]
 
   @@unique([id, organizationId, workspaceId], map: "uq_companies_id_tenant")
   @@index([organizationId, workspaceId, deletedAt, createdAt(sort: Desc)], map: "idx_companies_tenant_deleted_created")
@@ -560,8 +834,12 @@ model Contact {
   listMemberships       LeadListMember[]
   leadNotes             LeadNote[]
   importedRows          ImportRow[]          @relation("ImportedContact")
+  aiArtifacts           AiArtifact[]
+  emailDrafts           EmailDraft[]
+  deliveries            Delivery[]
 
   @@unique([id, organizationId, workspaceId], map: "uq_contacts_id_tenant")
+  @@unique([id, companyId, organizationId, workspaceId], map: "uq_contacts_id_company_tenant")
   @@index([organizationId, workspaceId, deletedAt, createdAt(sort: Desc)], map: "idx_contacts_tenant_deleted_created")
   @@index([organizationId, workspaceId, companyId, deletedAt], map: "idx_contacts_tenant_company")
   @@index([organizationId, workspaceId, normalizedEmail], map: "idx_contacts_tenant_email")
@@ -1073,27 +1351,30 @@ model ResearchFact {
 }
 
 model ResearchEvidence {
-  id               String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId   String                   @map("organization_id") @db.Uuid
-  workspaceId      String                   @map("workspace_id") @db.Uuid
-  factId           String                   @map("fact_id") @db.Uuid
-  sourceId         String                   @map("source_id") @db.Uuid
-  snapshotId       String                   @map("snapshot_id") @db.Uuid
-  evidenceType     ResearchEvidenceType     @map("evidence_type")
-  sourceUrl        String                   @map("source_url") @db.Text
-  excerpt          String                   @db.Text
-  locator          Json                     @default("{}")
-  extractionMethod ResearchExtractionMethod @map("extraction_method")
-  confidence       Float
-  observedAt       DateTime                 @map("observed_at") @db.Timestamptz(6)
-  fingerprint      String                   @db.Char(64)
-  version          Int                      @default(1)
-  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
-  organization     Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_evidence_organization")
-  workspace        Workspace                @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_evidence_workspace")
-  fact             ResearchFact             @relation(fields: [factId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_evidence_fact")
-  source           ResearchSource           @relation(fields: [sourceId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_evidence_source")
-  snapshot         ResearchSnapshot         @relation(fields: [snapshotId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_evidence_snapshot")
+  id                 String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String                      @map("organization_id") @db.Uuid
+  workspaceId        String                      @map("workspace_id") @db.Uuid
+  factId             String                      @map("fact_id") @db.Uuid
+  sourceId           String                      @map("source_id") @db.Uuid
+  snapshotId         String                      @map("snapshot_id") @db.Uuid
+  evidenceType       ResearchEvidenceType        @map("evidence_type")
+  sourceUrl          String                      @map("source_url") @db.Text
+  excerpt            String                      @db.Text
+  locator            Json                        @default("{}")
+  extractionMethod   ResearchExtractionMethod    @map("extraction_method")
+  confidence         Float
+  observedAt         DateTime                    @map("observed_at") @db.Timestamptz(6)
+  fingerprint        String                      @db.Char(64)
+  version            Int                         @default(1)
+  createdAt          DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization       Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_evidence_organization")
+  workspace          Workspace                   @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_evidence_workspace")
+  fact               ResearchFact                @relation(fields: [factId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_research_evidence_fact")
+  source             ResearchSource              @relation(fields: [sourceId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_evidence_source")
+  snapshot           ResearchSnapshot            @relation(fields: [snapshotId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_research_evidence_snapshot")
+  aiExecutions       AiExecutionEvidence[]
+  aiArtifacts        AiArtifactEvidence[]
+  emailDraftVersions EmailDraftVersionEvidence[]
 
   @@unique([id, organizationId, workspaceId], map: "uq_research_evidence_id_tenant")
   @@unique([factId, fingerprint], map: "uq_research_evidence_fact_fingerprint")
@@ -1152,4 +1433,738 @@ model ResearchError {
   @@index([organizationId, workspaceId, researchJobId, occurredAt], map: "idx_research_errors_tenant_job")
   @@index([organizationId, workspaceId, code, occurredAt], map: "idx_research_errors_tenant_code")
   @@map("research_errors")
+}
+
+model AiPrompt {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  workspaceId    String            @map("workspace_id") @db.Uuid
+  key            String            @db.VarChar(100)
+  name           String            @db.VarChar(160)
+  description    String            @db.Text
+  active         Boolean           @default(true)
+  version        Int               @default(1)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?         @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_prompts_organization")
+  workspace      Workspace         @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_prompts_workspace")
+  versions       AiPromptVersion[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_prompts_id_tenant")
+  @@unique([organizationId, workspaceId, key], map: "uq_ai_prompts_tenant_key")
+  @@index([organizationId, workspaceId, active, deletedAt], map: "idx_ai_prompts_tenant_active")
+  @@map("ai_prompts")
+}
+
+model AiPromptVersion {
+  id                 String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String                    @map("organization_id") @db.Uuid
+  workspaceId        String                    @map("workspace_id") @db.Uuid
+  promptId           String                    @map("prompt_id") @db.Uuid
+  createdByUserId    String?                   @map("created_by_user_id") @db.Uuid
+  versionTag         String                    @map("version_tag") @db.VarChar(80)
+  content            String                    @db.Text
+  contentHash        String                    @map("content_hash") @db.Char(64)
+  variables          Json                      @default("[]")
+  outputSchema       Json                      @default("{}") @map("output_schema")
+  metadata           Json                      @default("{}")
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization       Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_prompt_versions_organization")
+  workspace          Workspace                 @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_prompt_versions_workspace")
+  prompt             AiPrompt                  @relation(fields: [promptId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_prompt_versions_prompt")
+  createdBy          User?                     @relation("AiPromptVersionCreator", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_ai_prompt_versions_creator")
+  executions         AiExecution[]
+  artifacts          AiArtifact[]
+  emailDraftVersions EmailDraftVersionPrompt[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_prompt_versions_id_tenant")
+  @@unique([promptId, versionTag], map: "uq_ai_prompt_versions_prompt_tag")
+  @@unique([promptId, contentHash], map: "uq_ai_prompt_versions_prompt_hash")
+  @@index([organizationId, workspaceId, promptId, createdAt(sort: Desc)], map: "idx_ai_prompt_versions_tenant_prompt")
+  @@map("ai_prompt_versions")
+}
+
+model AiModelRoute {
+  id                        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId            String            @map("organization_id") @db.Uuid
+  workspaceId               String            @map("workspace_id") @db.Uuid
+  routeKey                  String            @map("route_key") @db.VarChar(100)
+  agentName                 String            @map("agent_name") @db.VarChar(100)
+  provider                  AiProvider
+  model                     String            @db.VarChar(160)
+  reasoningEffort           AiReasoningEffort @default(low) @map("reasoning_effort")
+  maxOutputTokens           Int               @default(2048) @map("max_output_tokens")
+  inputCostPerMillion       Decimal           @map("input_cost_per_million") @db.Decimal(14, 6)
+  cachedInputCostPerMillion Decimal           @default(0) @map("cached_input_cost_per_million") @db.Decimal(14, 6)
+  outputCostPerMillion      Decimal           @map("output_cost_per_million") @db.Decimal(14, 6)
+  enabled                   Boolean           @default(true)
+  isDefault                 Boolean           @default(false) @map("is_default")
+  version                   Int               @default(1)
+  createdAt                 DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt                 DateTime?         @map("deleted_at") @db.Timestamptz(6)
+  organization              Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_model_routes_organization")
+  workspace                 Workspace         @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_model_routes_workspace")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_model_routes_id_tenant")
+  @@unique([organizationId, workspaceId, routeKey], map: "uq_ai_model_routes_tenant_key")
+  @@index([organizationId, workspaceId, agentName, enabled, isDefault, deletedAt], map: "idx_ai_model_routes_tenant_agent")
+  @@map("ai_model_routes")
+}
+
+model AiExecution {
+  id                      String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId          String                @map("organization_id") @db.Uuid
+  workspaceId             String                @map("workspace_id") @db.Uuid
+  requestedByUserId       String?               @map("requested_by_user_id") @db.Uuid
+  promptVersionId         String?               @map("prompt_version_id") @db.Uuid
+  parentExecutionId       String?               @map("parent_execution_id") @db.Uuid
+  rootExecutionId         String?               @map("root_execution_id") @db.Uuid
+  correlationId           String                @map("correlation_id") @db.Uuid
+  agentName               String                @map("agent_name") @db.VarChar(100)
+  agentVersion            String                @map("agent_version") @db.VarChar(80)
+  status                  AiExecutionStatus     @default(pending)
+  provider                AiProvider?
+  model                   String?               @db.VarChar(160)
+  modelRouteKey           String?               @map("model_route_key") @db.VarChar(100)
+  inputHash               String                @map("input_hash") @db.Char(64)
+  output                  Json?
+  errorCode               String?               @map("error_code") @db.VarChar(100)
+  errorMessage            String?               @map("error_message") @db.Text
+  approvalStatus          AiApprovalStatus      @default(not_required) @map("approval_status")
+  timeoutMs               Int                   @map("timeout_ms")
+  retryCount              Int                   @default(0) @map("retry_count")
+  promptTokens            Int                   @default(0) @map("prompt_tokens")
+  cachedInputTokens       Int                   @default(0) @map("cached_input_tokens")
+  completionTokens        Int                   @default(0) @map("completion_tokens")
+  reasoningTokens         Int                   @default(0) @map("reasoning_tokens")
+  totalTokens             Int                   @default(0) @map("total_tokens")
+  estimatedCost           Decimal               @default(0) @map("estimated_cost") @db.Decimal(18, 8)
+  pricingSnapshot         Json                  @default("{}") @map("pricing_snapshot")
+  latencyMs               Int?                  @map("latency_ms")
+  cancellationRequestedAt DateTime?             @map("cancellation_requested_at") @db.Timestamptz(6)
+  startedAt               DateTime?             @map("started_at") @db.Timestamptz(6)
+  finishedAt              DateTime?             @map("finished_at") @db.Timestamptz(6)
+  version                 Int                   @default(1)
+  createdAt               DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization            Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_executions_organization")
+  workspace               Workspace             @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_executions_workspace")
+  requestedBy             User?                 @relation("AiExecutionRequester", fields: [requestedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_ai_executions_requester")
+  promptVersion           AiPromptVersion?      @relation(fields: [promptVersionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_executions_prompt_version")
+  parentExecution         AiExecution?          @relation("AiExecutionChildren", fields: [parentExecutionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_executions_parent")
+  childExecutions         AiExecution[]         @relation("AiExecutionChildren")
+  rootExecution           AiExecution?          @relation("AiExecutionRoot", fields: [rootExecutionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_executions_root")
+  rootedExecutions        AiExecution[]         @relation("AiExecutionRoot")
+  events                  AiExecutionEvent[]
+  memory                  AiExecutionMemory[]
+  evidence                AiExecutionEvidence[]
+  artifact                AiArtifact?
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_executions_id_tenant")
+  @@index([organizationId, workspaceId, createdAt(sort: Desc)], map: "idx_ai_executions_tenant_created")
+  @@index([organizationId, workspaceId, status, createdAt(sort: Desc)], map: "idx_ai_executions_tenant_status")
+  @@index([organizationId, workspaceId, agentName, createdAt(sort: Desc)], map: "idx_ai_executions_tenant_agent")
+  @@index([organizationId, workspaceId, correlationId], map: "idx_ai_executions_tenant_correlation")
+  @@index([parentExecutionId], map: "idx_ai_executions_parent")
+  @@index([rootExecutionId], map: "idx_ai_executions_root")
+  @@map("ai_executions")
+}
+
+model AiExecutionEvidence {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  workspaceId    String           @map("workspace_id") @db.Uuid
+  executionId    String           @map("execution_id") @db.Uuid
+  evidenceId     String           @map("evidence_id") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_execution_evidence_organization")
+  workspace      Workspace        @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_execution_evidence_workspace")
+  execution      AiExecution      @relation(fields: [executionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_execution_evidence_execution")
+  evidence       ResearchEvidence @relation(fields: [evidenceId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_execution_evidence_research")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_execution_evidence_id_tenant")
+  @@unique([executionId, evidenceId], map: "uq_ai_execution_evidence_execution_evidence")
+  @@index([organizationId, workspaceId, evidenceId], map: "idx_ai_execution_evidence_tenant_evidence")
+  @@map("ai_execution_evidence")
+}
+
+model AiExecutionEvent {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  workspaceId    String               @map("workspace_id") @db.Uuid
+  executionId    String               @map("execution_id") @db.Uuid
+  sequence       Int
+  type           AiExecutionEventType
+  attempt        Int                  @default(0)
+  metadata       Json                 @default("{}")
+  occurredAt     DateTime             @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_execution_events_organization")
+  workspace      Workspace            @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_execution_events_workspace")
+  execution      AiExecution          @relation(fields: [executionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_execution_events_execution")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_execution_events_id_tenant")
+  @@unique([executionId, sequence], map: "uq_ai_execution_events_execution_sequence")
+  @@index([organizationId, workspaceId, executionId, occurredAt], map: "idx_ai_execution_events_tenant_execution")
+  @@map("ai_execution_events")
+}
+
+model AiExecutionMemory {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  workspaceId    String       @map("workspace_id") @db.Uuid
+  executionId    String       @map("execution_id") @db.Uuid
+  key            String       @db.VarChar(100)
+  value          Json
+  expiresAt      DateTime     @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_execution_memory_organization")
+  workspace      Workspace    @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_execution_memory_workspace")
+  execution      AiExecution  @relation(fields: [executionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_execution_memory_execution")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_execution_memory_id_tenant")
+  @@unique([executionId, key], map: "uq_ai_execution_memory_execution_key")
+  @@index([organizationId, workspaceId, expiresAt], map: "idx_ai_execution_memory_tenant_expiry")
+  @@map("ai_execution_memory")
+}
+
+model AiArtifact {
+  id                     String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId         String                      @map("organization_id") @db.Uuid
+  workspaceId            String                      @map("workspace_id") @db.Uuid
+  companyId              String                      @map("company_id") @db.Uuid
+  contactId              String?                     @map("contact_id") @db.Uuid
+  executionId            String                      @unique(map: "uq_ai_artifacts_execution") @map("execution_id") @db.Uuid
+  promptVersionId        String                      @map("prompt_version_id") @db.Uuid
+  artifactType           AiArtifactType              @map("artifact_type")
+  agentName              String                      @map("agent_name") @db.VarChar(100)
+  agentVersion           String                      @map("agent_version") @db.VarChar(80)
+  provider               AiProvider
+  model                  String                      @db.VarChar(160)
+  input                  Json
+  output                 Json
+  fallback               Boolean                     @default(false)
+  promptTokens           Int                         @default(0) @map("prompt_tokens")
+  cachedInputTokens      Int                         @default(0) @map("cached_input_tokens")
+  completionTokens       Int                         @default(0) @map("completion_tokens")
+  reasoningTokens        Int                         @default(0) @map("reasoning_tokens")
+  totalTokens            Int                         @default(0) @map("total_tokens")
+  estimatedCost          Decimal                     @default(0) @map("estimated_cost") @db.Decimal(18, 8)
+  latencyMs              Int?                        @map("latency_ms")
+  createdAt              DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization           Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_artifacts_organization")
+  workspace              Workspace                   @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_artifacts_workspace")
+  company                Company                     @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_artifacts_company")
+  contact                Contact?                    @relation(fields: [contactId, companyId, organizationId, workspaceId], references: [id, companyId, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_artifacts_contact")
+  execution              AiExecution                 @relation(fields: [executionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_artifacts_execution")
+  promptVersion          AiPromptVersion             @relation(fields: [promptVersionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_artifacts_prompt_version")
+  evidence               AiArtifactEvidence[]
+  dependencies           AiArtifactDependency[]      @relation("AiArtifactDependencies")
+  usedBy                 AiArtifactDependency[]      @relation("AiArtifactDependents")
+  reviews                AiArtifactReview[]
+  strategyEmailDrafts    EmailDraft[]
+  emailDraftVersionLinks EmailDraftVersionArtifact[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_artifacts_id_tenant")
+  @@unique([id, companyId, contactId, organizationId, workspaceId], map: "uq_ai_artifacts_id_company_contact_tenant")
+  @@unique([executionId, organizationId, workspaceId], map: "uq_ai_artifacts_execution_tenant")
+  @@index([organizationId, workspaceId, companyId, artifactType, createdAt(sort: Desc)], map: "idx_ai_artifacts_tenant_company_type")
+  @@index([organizationId, workspaceId, contactId, artifactType, createdAt(sort: Desc)], map: "idx_ai_artifacts_tenant_contact_type")
+  @@map("ai_artifacts")
+}
+
+model AiArtifactEvidence {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  workspaceId    String           @map("workspace_id") @db.Uuid
+  artifactId     String           @map("artifact_id") @db.Uuid
+  evidenceId     String           @map("evidence_id") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_artifact_evidence_organization")
+  workspace      Workspace        @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_artifact_evidence_workspace")
+  artifact       AiArtifact       @relation(fields: [artifactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_artifact_evidence_artifact")
+  evidence       ResearchEvidence @relation(fields: [evidenceId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_artifact_evidence_research")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_artifact_evidence_id_tenant")
+  @@unique([artifactId, evidenceId], map: "uq_ai_artifact_evidence_artifact_evidence")
+  @@index([organizationId, workspaceId, evidenceId], map: "idx_ai_artifact_evidence_tenant_evidence")
+  @@map("ai_artifact_evidence")
+}
+
+model AiArtifactDependency {
+  id                   String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String       @map("organization_id") @db.Uuid
+  workspaceId          String       @map("workspace_id") @db.Uuid
+  artifactId           String       @map("artifact_id") @db.Uuid
+  dependencyArtifactId String       @map("dependency_artifact_id") @db.Uuid
+  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_artifact_dependencies_organization")
+  workspace            Workspace    @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_artifact_dependencies_workspace")
+  artifact             AiArtifact   @relation("AiArtifactDependencies", fields: [artifactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_artifact_dependencies_artifact")
+  dependencyArtifact   AiArtifact   @relation("AiArtifactDependents", fields: [dependencyArtifactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_artifact_dependencies_dependency")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_artifact_dependencies_id_tenant")
+  @@unique([artifactId, dependencyArtifactId], map: "uq_ai_artifact_dependencies_pair")
+  @@index([organizationId, workspaceId, dependencyArtifactId], map: "idx_ai_artifact_dependencies_tenant_dependency")
+  @@map("ai_artifact_dependencies")
+}
+
+model AiArtifactReview {
+  id             String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  workspaceId    String                   @map("workspace_id") @db.Uuid
+  artifactId     String                   @map("artifact_id") @db.Uuid
+  reviewerUserId String?                  @map("reviewer_user_id") @db.Uuid
+  decision       AiArtifactReviewDecision
+  notes          String?                  @db.Text
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_artifact_reviews_organization")
+  workspace      Workspace                @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_ai_artifact_reviews_workspace")
+  artifact       AiArtifact               @relation(fields: [artifactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_ai_artifact_reviews_artifact")
+  reviewer       User?                    @relation("AiArtifactReviewer", fields: [reviewerUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_ai_artifact_reviews_reviewer")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_ai_artifact_reviews_id_tenant")
+  @@index([organizationId, workspaceId, artifactId, createdAt(sort: Desc)], map: "idx_ai_artifact_reviews_tenant_artifact_created")
+  @@map("ai_artifact_reviews")
+}
+
+model EmailDraft {
+  id                   String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String                     @map("organization_id") @db.Uuid
+  workspaceId          String                     @map("workspace_id") @db.Uuid
+  companyId            String                     @map("company_id") @db.Uuid
+  contactId            String                     @map("contact_id") @db.Uuid
+  strategyArtifactId   String                     @map("strategy_artifact_id") @db.Uuid
+  createdByUserId      String?                    @map("created_by_user_id") @db.Uuid
+  status               EmailDraftStatus           @default(draft)
+  currentVersionNumber Int                        @default(1) @map("current_version_number")
+  version              Int                        @default(1)
+  createdAt            DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization         Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_drafts_organization")
+  workspace            Workspace                  @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_drafts_workspace")
+  company              Company                    @relation(fields: [companyId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_email_drafts_company")
+  contact              Contact                    @relation(fields: [contactId, companyId, organizationId, workspaceId], references: [id, companyId, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_email_drafts_contact")
+  strategyArtifact     AiArtifact                 @relation(fields: [strategyArtifactId, companyId, contactId, organizationId, workspaceId], references: [id, companyId, contactId, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_email_drafts_strategy_artifact")
+  createdBy            User?                      @relation("EmailDraftCreator", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_email_drafts_creator")
+  versions             EmailDraftVersion[]
+  lifecycleEvents      EmailDraftLifecycleEvent[]
+  deliveries           Delivery[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_email_drafts_id_tenant")
+  @@index([organizationId, workspaceId, status, updatedAt(sort: Desc)], map: "idx_email_drafts_tenant_status_updated")
+  @@index([organizationId, workspaceId, companyId, contactId, createdAt(sort: Desc)], map: "idx_email_drafts_tenant_company_contact")
+  @@index([organizationId, workspaceId, strategyArtifactId, createdAt(sort: Desc)], map: "idx_email_drafts_tenant_strategy")
+  @@map("email_drafts")
+}
+
+model EmailDraftVersion {
+  id                  String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId      String                      @map("organization_id") @db.Uuid
+  workspaceId         String                      @map("workspace_id") @db.Uuid
+  draftId             String                      @map("draft_id") @db.Uuid
+  versionNumber       Int                         @map("version_number")
+  selectedSubjectRank Int                         @default(1) @map("selected_subject_rank")
+  selectedOpeningRank Int                         @default(1) @map("selected_opening_rank")
+  selectedCtaRank     Int                         @default(1) @map("selected_cta_rank")
+  promptTokens        Int                         @default(0) @map("prompt_tokens")
+  cachedInputTokens   Int                         @default(0) @map("cached_input_tokens")
+  completionTokens    Int                         @default(0) @map("completion_tokens")
+  reasoningTokens     Int                         @default(0) @map("reasoning_tokens")
+  totalTokens         Int                         @default(0) @map("total_tokens")
+  estimatedCost       Decimal                     @default(0) @map("estimated_cost") @db.Decimal(18, 8)
+  totalLatencyMs      Int                         @default(0) @map("total_latency_ms")
+  createdAt           DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization        Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_versions_organization")
+  workspace           Workspace                   @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_versions_workspace")
+  draft               EmailDraft                  @relation(fields: [draftId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_versions_draft")
+  artifacts           EmailDraftVersionArtifact[]
+  evidence            EmailDraftVersionEvidence[]
+  prompts             EmailDraftVersionPrompt[]
+  lifecycleEvents     EmailDraftLifecycleEvent[]
+  deliveries          Delivery[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_email_draft_versions_id_tenant")
+  @@unique([id, draftId, organizationId, workspaceId], map: "uq_email_draft_versions_id_draft_tenant")
+  @@unique([draftId, versionNumber], map: "uq_email_draft_versions_draft_number")
+  @@index([organizationId, workspaceId, draftId, versionNumber(sort: Desc)], map: "idx_email_draft_versions_tenant_draft_number")
+  @@map("email_draft_versions")
+}
+
+model EmailDraftVersionArtifact {
+  id             String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                 @map("organization_id") @db.Uuid
+  workspaceId    String                 @map("workspace_id") @db.Uuid
+  draftVersionId String                 @map("draft_version_id") @db.Uuid
+  artifactId     String                 @map("artifact_id") @db.Uuid
+  role           EmailDraftArtifactRole
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_version_artifacts_organization")
+  workspace      Workspace              @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_version_artifacts_workspace")
+  draftVersion   EmailDraftVersion      @relation(fields: [draftVersionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_version_artifacts_version")
+  artifact       AiArtifact             @relation(fields: [artifactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_email_draft_version_artifacts_artifact")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_email_draft_version_artifacts_id_tenant")
+  @@unique([draftVersionId, role], map: "uq_email_draft_version_artifacts_version_role")
+  @@unique([draftVersionId, artifactId], map: "uq_email_draft_version_artifacts_version_artifact")
+  @@index([organizationId, workspaceId, artifactId], map: "idx_email_draft_version_artifacts_tenant_artifact")
+  @@map("email_draft_version_artifacts")
+}
+
+model EmailDraftVersionEvidence {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  workspaceId    String            @map("workspace_id") @db.Uuid
+  draftVersionId String            @map("draft_version_id") @db.Uuid
+  evidenceId     String            @map("evidence_id") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_version_evidence_organization")
+  workspace      Workspace         @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_version_evidence_workspace")
+  draftVersion   EmailDraftVersion @relation(fields: [draftVersionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_version_evidence_version")
+  evidence       ResearchEvidence  @relation(fields: [evidenceId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_email_draft_version_evidence_research")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_email_draft_version_evidence_id_tenant")
+  @@unique([draftVersionId, evidenceId], map: "uq_email_draft_version_evidence_version_evidence")
+  @@index([organizationId, workspaceId, evidenceId], map: "idx_email_draft_version_evidence_tenant_evidence")
+  @@map("email_draft_version_evidence")
+}
+
+model EmailDraftVersionPrompt {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String            @map("organization_id") @db.Uuid
+  workspaceId     String            @map("workspace_id") @db.Uuid
+  draftVersionId  String            @map("draft_version_id") @db.Uuid
+  promptVersionId String            @map("prompt_version_id") @db.Uuid
+  agentName       String            @map("agent_name") @db.VarChar(100)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_version_prompts_organization")
+  workspace       Workspace         @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_version_prompts_workspace")
+  draftVersion    EmailDraftVersion @relation(fields: [draftVersionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_version_prompts_version")
+  promptVersion   AiPromptVersion   @relation(fields: [promptVersionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_email_draft_version_prompts_prompt")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_email_draft_version_prompts_id_tenant")
+  @@unique([draftVersionId, agentName], map: "uq_email_draft_version_prompts_version_agent")
+  @@index([organizationId, workspaceId, promptVersionId], map: "idx_email_draft_version_prompts_tenant_prompt")
+  @@map("email_draft_version_prompts")
+}
+
+model EmailDraftLifecycleEvent {
+  id             String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                    @map("organization_id") @db.Uuid
+  workspaceId    String                    @map("workspace_id") @db.Uuid
+  draftId        String                    @map("draft_id") @db.Uuid
+  draftVersionId String                    @map("draft_version_id") @db.Uuid
+  actorUserId    String?                   @map("actor_user_id") @db.Uuid
+  action         EmailDraftLifecycleAction
+  fromStatus     EmailDraftStatus?         @map("from_status")
+  toStatus       EmailDraftStatus          @map("to_status")
+  notes          String?                   @db.Text
+  createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_lifecycle_events_organization")
+  workspace      Workspace                 @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_lifecycle_events_workspace")
+  draft          EmailDraft                @relation(fields: [draftId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_email_draft_lifecycle_events_draft")
+  draftVersion   EmailDraftVersion         @relation(fields: [draftVersionId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_email_draft_lifecycle_events_version")
+  actor          User?                     @relation("EmailDraftLifecycleActor", fields: [actorUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_email_draft_lifecycle_events_actor")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_email_draft_lifecycle_events_id_tenant")
+  @@index([organizationId, workspaceId, draftId, createdAt], map: "idx_email_draft_lifecycle_events_tenant_draft")
+  @@map("email_draft_lifecycle_events")
+}
+
+model SenderIdentity {
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId        String               @map("organization_id") @db.Uuid
+  workspaceId           String               @map("workspace_id") @db.Uuid
+  createdByUserId       String?              @map("created_by_user_id") @db.Uuid
+  displayName           String               @map("display_name") @db.VarChar(255)
+  email                 String               @db.VarChar(320)
+  normalizedEmail       String               @map("normalized_email") @db.VarChar(320)
+  provider              EmailProvider
+  oauthSubject          String?              @map("oauth_subject") @db.VarChar(255)
+  encryptedRefreshToken String?              @map("encrypted_refresh_token") @db.Text
+  refreshTokenIv        String?              @map("refresh_token_iv") @db.VarChar(32)
+  refreshTokenAuthTag   String?              @map("refresh_token_auth_tag") @db.VarChar(32)
+  credentialKeyVersion  Int?                 @map("credential_key_version")
+  oauthScopes           String[]             @default([]) @map("oauth_scopes")
+  signature             String?              @db.Text
+  dailyQuota            Int                  @default(100) @map("daily_quota")
+  hourlyQuota           Int                  @default(20) @map("hourly_quota")
+  timezone              String               @default("UTC") @db.VarChar(100)
+  status                SenderIdentityStatus @default(inactive)
+  version               Int                  @default(1)
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  organization          Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_sender_identities_organization")
+  workspace             Workspace            @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_sender_identities_workspace")
+  createdBy             User?                @relation("SenderIdentityCreator", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_sender_identities_creator")
+  deliveries            Delivery[]
+  oauthStates           DeliveryOAuthState[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_sender_identities_id_tenant")
+  @@unique([organizationId, workspaceId, provider, normalizedEmail], map: "uq_sender_identities_tenant_provider_email")
+  @@index([organizationId, workspaceId, status, deletedAt], map: "idx_sender_identities_tenant_status")
+  @@map("sender_identities")
+}
+
+model DeliveryComplianceProfile {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String       @map("organization_id") @db.Uuid
+  workspaceId     String       @map("workspace_id") @db.Uuid
+  companyName     String       @map("company_name") @db.VarChar(255)
+  postalAddress   String       @map("postal_address") @db.Text
+  unsubscribeText String       @default("Reply unsubscribe or use the unsubscribe link below.") @map("unsubscribe_text") @db.VarChar(500)
+  isEnabled       Boolean      @default(true) @map("is_enabled")
+  version         Int          @default(1)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_compliance_profiles_organization")
+  workspace       Workspace    @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_compliance_profiles_workspace")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_delivery_compliance_profiles_id_tenant")
+  @@unique([organizationId, workspaceId], map: "uq_delivery_compliance_profiles_tenant")
+  @@map("delivery_compliance_profiles")
+}
+
+model GlobalSuppression {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  emailHash       String            @unique(map: "uq_global_suppressions_email_hash") @map("email_hash") @db.Char(64)
+  reason          SuppressionReason
+  source          String            @db.VarChar(100)
+  sourceReference String?           @map("source_reference") @db.VarChar(255)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([reason, createdAt(sort: Desc)], map: "idx_global_suppressions_reason_created")
+  @@map("global_suppressions")
+}
+
+model WorkspaceSuppression {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String            @map("organization_id") @db.Uuid
+  workspaceId     String            @map("workspace_id") @db.Uuid
+  normalizedEmail String            @map("normalized_email") @db.VarChar(320)
+  emailHash       String            @map("email_hash") @db.Char(64)
+  reason          SuppressionReason
+  source          String            @db.VarChar(100)
+  sourceReference String?           @map("source_reference") @db.VarChar(255)
+  notes           String?           @db.Text
+  isActive        Boolean           @default(true) @map("is_active")
+  version         Int               @default(1)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?         @map("deleted_at") @db.Timestamptz(6)
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_workspace_suppressions_organization")
+  workspace       Workspace         @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_workspace_suppressions_workspace")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_workspace_suppressions_id_tenant")
+  @@index([organizationId, workspaceId, emailHash, isActive], map: "idx_workspace_suppressions_tenant_email_active")
+  @@index([organizationId, workspaceId, reason, createdAt(sort: Desc)], map: "idx_workspace_suppressions_tenant_reason_created")
+  @@map("workspace_suppressions")
+}
+
+model Delivery {
+  id                String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String                 @map("organization_id") @db.Uuid
+  workspaceId       String                 @map("workspace_id") @db.Uuid
+  draftId           String                 @map("draft_id") @db.Uuid
+  draftVersionId    String                 @map("draft_version_id") @db.Uuid
+  contactId         String                 @map("contact_id") @db.Uuid
+  senderIdentityId  String                 @map("sender_identity_id") @db.Uuid
+  createdByUserId   String?                @map("created_by_user_id") @db.Uuid
+  idempotencyKey    String                 @map("idempotency_key") @db.VarChar(200)
+  requestHash       String                 @map("request_hash") @db.Char(64)
+  correlationId     String                 @map("correlation_id") @db.Uuid
+  status            DeliveryStatus         @default(pending)
+  provider          EmailProvider
+  scheduleMode      DeliveryScheduleMode   @default(immediate) @map("schedule_mode")
+  scheduledFor      DateTime               @map("scheduled_for") @db.Timestamptz(6)
+  scheduleTimezone  String                 @map("schedule_timezone") @db.VarChar(100)
+  schedulePolicy    Json                   @default("{}") @map("schedule_policy")
+  providerMessageId String?                @map("provider_message_id") @db.VarChar(255)
+  providerThreadId  String?                @map("provider_thread_id") @db.VarChar(255)
+  attemptCount      Int                    @default(0) @map("attempt_count")
+  lastFailureCode   String?                @map("last_failure_code") @db.VarChar(100)
+  lastFailureReason String?                @map("last_failure_reason") @db.Text
+  cancelledAt       DateTime?              @map("cancelled_at") @db.Timestamptz(6)
+  version           Int                    @default(1)
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization      Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_deliveries_organization")
+  workspace         Workspace              @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_deliveries_workspace")
+  draft             EmailDraft             @relation(fields: [draftId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_deliveries_draft")
+  draftVersion      EmailDraftVersion      @relation(fields: [draftVersionId, draftId, organizationId, workspaceId], references: [id, draftId, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_deliveries_draft_version")
+  contact           Contact                @relation(fields: [contactId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_deliveries_contact")
+  senderIdentity    SenderIdentity         @relation(fields: [senderIdentityId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_deliveries_sender_identity")
+  createdBy         User?                  @relation("DeliveryCreator", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_deliveries_creator")
+  message           DeliveryMessage?
+  events            DeliveryEvent[]
+  attempts          DeliveryAttempt[]
+  outboxEvents      DeliveryOutboxEvent[]
+  webhookEvents     DeliveryWebhookEvent[]
+
+  @@unique([id, organizationId, workspaceId], map: "uq_deliveries_id_tenant")
+  @@unique([organizationId, workspaceId, idempotencyKey], map: "uq_deliveries_tenant_idempotency")
+  @@index([organizationId, workspaceId, status, scheduledFor], map: "idx_deliveries_tenant_status_schedule")
+  @@index([organizationId, workspaceId, senderIdentityId, createdAt(sort: Desc)], map: "idx_deliveries_tenant_sender_created")
+  @@index([organizationId, workspaceId, contactId, createdAt(sort: Desc)], map: "idx_deliveries_tenant_contact_created")
+  @@index([provider, providerMessageId], map: "idx_deliveries_provider_message")
+  @@map("deliveries")
+}
+
+model DeliveryMessage {
+  id                   String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String       @map("organization_id") @db.Uuid
+  workspaceId          String       @map("workspace_id") @db.Uuid
+  deliveryId           String       @unique(map: "uq_delivery_messages_delivery") @map("delivery_id") @db.Uuid
+  recipientEmail       String       @map("recipient_email") @db.VarChar(320)
+  recipientName        String?      @map("recipient_name") @db.VarChar(301)
+  subject              String       @db.VarChar(998)
+  bodyText             String       @map("body_text") @db.Text
+  bodyHtml             String       @map("body_html") @db.Text
+  stableMessageId      String       @unique(map: "uq_delivery_messages_stable_message") @map("stable_message_id") @db.VarChar(255)
+  unsubscribeTokenHash String       @unique(map: "uq_delivery_messages_unsubscribe_token") @map("unsubscribe_token_hash") @db.Char(64)
+  unsubscribeUrl       String       @map("unsubscribe_url") @db.Text
+  contentHash          String       @map("content_hash") @db.Char(64)
+  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_messages_organization")
+  workspace            Workspace    @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_messages_workspace")
+  delivery             Delivery     @relation(fields: [deliveryId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_messages_delivery")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_delivery_messages_id_tenant")
+  @@unique([deliveryId, organizationId, workspaceId], map: "uq_delivery_messages_delivery_tenant")
+  @@index([organizationId, workspaceId, createdAt(sort: Desc)], map: "idx_delivery_messages_tenant_created")
+  @@map("delivery_messages")
+}
+
+model DeliveryEvent {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  workspaceId    String          @map("workspace_id") @db.Uuid
+  deliveryId     String          @map("delivery_id") @db.Uuid
+  actorUserId    String?         @map("actor_user_id") @db.Uuid
+  fromStatus     DeliveryStatus? @map("from_status")
+  toStatus       DeliveryStatus  @map("to_status")
+  reasonCode     String?         @map("reason_code") @db.VarChar(100)
+  reason         String?         @db.Text
+  metadata       Json            @default("{}")
+  occurredAt     DateTime        @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_events_organization")
+  workspace      Workspace       @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_events_workspace")
+  delivery       Delivery        @relation(fields: [deliveryId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_events_delivery")
+  actor          User?           @relation("DeliveryEventActor", fields: [actorUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_delivery_events_actor")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_delivery_events_id_tenant")
+  @@index([organizationId, workspaceId, deliveryId, occurredAt], map: "idx_delivery_events_tenant_delivery_occurred")
+  @@map("delivery_events")
+}
+
+model DeliveryAttempt {
+  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String                @map("organization_id") @db.Uuid
+  workspaceId       String                @map("workspace_id") @db.Uuid
+  deliveryId        String                @map("delivery_id") @db.Uuid
+  attemptNumber     Int                   @map("attempt_number")
+  sequence          Int                   @default(1)
+  provider          EmailProvider
+  status            DeliveryAttemptStatus
+  providerMessageId String?               @map("provider_message_id") @db.VarChar(255)
+  providerThreadId  String?               @map("provider_thread_id") @db.VarChar(255)
+  providerResponse  Json?                 @map("provider_response")
+  failureCode       String?               @map("failure_code") @db.VarChar(100)
+  failureReason     String?               @map("failure_reason") @db.Text
+  retryable         Boolean               @default(false)
+  latencyMs         Int?                  @map("latency_ms")
+  startedAt         DateTime              @map("started_at") @db.Timestamptz(6)
+  finishedAt        DateTime?             @map("finished_at") @db.Timestamptz(6)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization      Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_attempts_organization")
+  workspace         Workspace             @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_attempts_workspace")
+  delivery          Delivery              @relation(fields: [deliveryId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_attempts_delivery")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_delivery_attempts_id_tenant")
+  @@unique([deliveryId, attemptNumber, sequence], map: "uq_delivery_attempts_delivery_number_sequence")
+  @@index([organizationId, workspaceId, deliveryId, createdAt], map: "idx_delivery_attempts_tenant_delivery_created")
+  @@map("delivery_attempts")
+}
+
+model DeliveryOutboxEvent {
+  id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String               @map("organization_id") @db.Uuid
+  workspaceId       String               @map("workspace_id") @db.Uuid
+  deliveryId        String               @map("delivery_id") @db.Uuid
+  eventType         String               @map("event_type") @db.VarChar(100)
+  payload           Json
+  status            DeliveryOutboxStatus @default(pending)
+  attemptCount      Int                  @default(0) @map("attempt_count")
+  availableAt       DateTime             @default(now()) @map("available_at") @db.Timestamptz(6)
+  publishedAt       DateTime?            @map("published_at") @db.Timestamptz(6)
+  lastFailureReason String?              @map("last_failure_reason") @db.Text
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization      Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_outbox_organization")
+  workspace         Workspace            @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_outbox_workspace")
+  delivery          Delivery             @relation(fields: [deliveryId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_outbox_delivery")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_delivery_outbox_id_tenant")
+  @@unique([deliveryId, eventType], map: "uq_delivery_outbox_delivery_event")
+  @@index([status, availableAt, createdAt], map: "idx_delivery_outbox_status_available")
+  @@index([organizationId, workspaceId, deliveryId], map: "idx_delivery_outbox_tenant_delivery")
+  @@map("delivery_outbox_events")
+}
+
+model DeliveryWebhookEvent {
+  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String                @map("organization_id") @db.Uuid
+  workspaceId       String                @map("workspace_id") @db.Uuid
+  deliveryId        String?               @map("delivery_id") @db.Uuid
+  provider          EmailProvider
+  providerEventId   String                @map("provider_event_id") @db.VarChar(255)
+  providerMessageId String?               @map("provider_message_id") @db.VarChar(255)
+  eventType         String                @map("event_type") @db.VarChar(100)
+  status            DeliveryWebhookStatus @default(received)
+  payload           Json
+  failureReason     String?               @map("failure_reason") @db.Text
+  occurredAt        DateTime              @map("occurred_at") @db.Timestamptz(6)
+  processedAt       DateTime?             @map("processed_at") @db.Timestamptz(6)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization      Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_webhooks_organization")
+  workspace         Workspace             @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_webhooks_workspace")
+  delivery          Delivery?             @relation(fields: [deliveryId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Restrict, onUpdate: Cascade, map: "fk_delivery_webhooks_delivery")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_delivery_webhooks_id_tenant")
+  @@unique([provider, providerEventId], map: "uq_delivery_webhooks_provider_event")
+  @@index([organizationId, workspaceId, status, createdAt], map: "idx_delivery_webhooks_tenant_status_created")
+  @@index([organizationId, workspaceId, deliveryId, occurredAt], map: "idx_delivery_webhooks_tenant_delivery_occurred")
+  @@map("delivery_webhook_events")
+}
+
+model DeliveryOAuthState {
+  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId        String         @map("organization_id") @db.Uuid
+  workspaceId           String         @map("workspace_id") @db.Uuid
+  userId                String         @map("user_id") @db.Uuid
+  senderIdentityId      String         @map("sender_identity_id") @db.Uuid
+  stateHash             String         @unique(map: "uq_delivery_oauth_states_hash") @map("state_hash") @db.Char(64)
+  encryptedCodeVerifier String         @map("encrypted_code_verifier") @db.Text
+  codeVerifierIv        String         @map("code_verifier_iv") @db.VarChar(32)
+  codeVerifierAuthTag   String         @map("code_verifier_auth_tag") @db.VarChar(32)
+  credentialKeyVersion  Int            @map("credential_key_version")
+  redirectUri           String         @map("redirect_uri") @db.Text
+  returnPath            String         @map("return_path") @db.VarChar(500)
+  expiresAt             DateTime       @map("expires_at") @db.Timestamptz(6)
+  consumedAt            DateTime?      @map("consumed_at") @db.Timestamptz(6)
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization          Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_oauth_states_organization")
+  workspace             Workspace      @relation(fields: [workspaceId, organizationId], references: [id, organizationId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_oauth_states_workspace")
+  user                  User           @relation("DeliveryOAuthStateUser", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_oauth_states_user")
+  senderIdentity        SenderIdentity @relation(fields: [senderIdentityId, organizationId, workspaceId], references: [id, organizationId, workspaceId], onDelete: Cascade, onUpdate: Cascade, map: "fk_delivery_oauth_states_sender_identity")
+
+  @@unique([id, organizationId, workspaceId], map: "uq_delivery_oauth_states_id_tenant")
+  @@index([organizationId, workspaceId, userId, expiresAt], map: "idx_delivery_oauth_states_tenant_user_expiry")
+  @@index([organizationId, workspaceId, senderIdentityId, expiresAt], map: "idx_delivery_oauth_states_tenant_sender_expiry")
+  @@map("delivery_oauth_states")
 }
